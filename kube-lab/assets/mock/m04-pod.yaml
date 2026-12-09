@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: m04-hungry
+spec:
+  volumes:
+  - name: cache
+    emptyDir: { medium: Memory, sizeLimit: 128Mi }
+  containers:
+  - name: fill
+    image: busybox
+    # Writes 80Mi into a memory-backed volume. That memory counts against the container limit.
+    command: ["sh", "-c", "rm -f /cache/fill; dd if=/dev/zero of=/cache/fill bs=1M count=80 && sleep 3600"]
+    volumeMounts:
+    - { name: cache, mountPath: /cache }
+    resources:
+      requests: { cpu: 250m, memory: 32Mi }
+      limits:   { cpu: 300m, memory: 64Mi }

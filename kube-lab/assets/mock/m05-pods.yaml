@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: m05-pod-1
+  labels: { owner: penguin, batch: m05 }
+spec:
+  containers:
+  - name: c
+    image: busybox
+    command: ["sleep", "3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: m05-pod-2
+  labels: { owner: gopher, batch: m05 }
+spec:
+  containers:
+  - name: c
+    image: busybox
+    command: ["sleep", "3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: m05-pod-3
+  labels: { owner: penguin, batch: m05 }
+spec:
+  containers:
+  - name: c
+    image: busybox
+    command: ["sleep", "3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: m05-pod-4
+  labels: { owner: gopher, batch: m05 }
+spec:
+  containers:
+  - name: c
+    image: busybox
+    command: ["sleep", "3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: m05-pod-5
+  labels: { owner: penguin, batch: m05 }
+spec:
+  containers:
+  - name: c
+    image: busybox
+    command: ["sleep", "3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: m05-pod-6
+  labels: { owner: gopher, batch: m05 }
+spec:
+  containers:
+  - name: c
+    image: busybox
+    command: ["sleep", "3600"]

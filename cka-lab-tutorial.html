@@ -136,6 +136,16 @@ tr:hover td { background:var(--table-hover-bg); }
 .envtag { display:inline-block; font-size:11px; font-weight:700; padding:2px 9px; border-radius:99px; margin-left:8px; vertical-align:middle; }
 .env-kind { background:var(--tag-b-bg); color:var(--tag-b-text); }
 .env-vm { background:var(--tag-y-bg); color:var(--tag-y-text); }
+/* Lab M: solutions and timer */
+#main { min-width:0; }   /* a flex item; without this a wide code line widens the page */
+details.sol { margin:8px 0 18px; border:1px solid var(--border); border-radius:8px; padding:6px 12px; overflow:hidden; }
+details.sol > summary { cursor:pointer; font-weight:600; color:var(--muted); font-size:13px; }
+details.sol[open] > summary { margin-bottom:6px; }
+.mock-timer { position:sticky; top:52px; z-index:5; display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:12px 0 20px; padding:10px 14px; border:1px solid var(--border); border-radius:10px; background:var(--bg); }
+.mock-clock { font:700 22px/1 ui-monospace,Menlo,monospace; min-width:110px; color:var(--text); }
+.mock-clock.low { color:var(--red); }
+.mock-btn { border:1px solid var(--border); background:transparent; color:var(--text); border-radius:6px; padding:5px 12px; cursor:pointer; font-size:13px; }
+.mock-btn:hover { background:var(--code-inline-bg); }
 </style>
 </head>
 <body>
@@ -168,7 +178,8 @@ tr:hover td { background:var(--table-hover-bg); }
     <div class="nav-item" onclick="show('lab-networking')"><span class="nav-icon">🌐</span> C · Networking</div>
     <div class="nav-item" onclick="show('lab-storage')"><span class="nav-icon">💾</span> D · Storage</div>
     <div class="nav-item" onclick="show('lab-trouble')"><span class="nav-icon">🔍</span> E · Troubleshooting</div>
-    <div class="nav-item" onclick="show('lab-rbac')"><span class="nav-icon">🔑</span> F · RBAC</div>
+    <div class="nav-item" onclick="show('lab-rbac')"><span class="nav-icon">🔑</span> F · RBAC &amp; API Access</div>
+    <div class="nav-item" onclick="show('lab-packaging')"><span class="nav-icon">🧩</span> J · Helm &amp; Kustomize</div>
   </div>
   <div class="sb-group" data-tree>
     <div class="sb-group-title">Cluster Internals (VMs)</div>
@@ -176,6 +187,10 @@ tr:hover td { background:var(--table-hover-bg); }
     <div class="nav-item" onclick="show('lab-etcd')"><span class="nav-icon">🗄️</span> G · etcd Backup/Restore</div>
     <div class="nav-item" onclick="show('lab-upgrade')"><span class="nav-icon">⬆️</span> H · Cluster Upgrade</div>
     <div class="nav-item" onclick="show('lab-static')"><span class="nav-icon">📌</span> I · Static Pods &amp; API</div>
+  </div>
+  <div class="sb-group" data-tree>
+    <div class="sb-group-title">Exam Practice</div>
+    <div class="nav-item" onclick="show('lab-mock')"><span class="nav-icon">⏱️</span> M · Mock Exam</div>
   </div>
   <div class="sb-group">
     <div class="sb-group-title">Ask</div>
@@ -216,8 +231,8 @@ tr:hover td { background:var(--table-hover-bg); }
     <h2>What You Will Build</h2>
     <table>
       <tr><th>Environment</th><th>Tool</th><th>Runs which labs</th></tr>
-      <tr><td>3-node container cluster</td><td>colima + kind</td><td>A–F: workloads, scheduling, networking, storage, troubleshooting, RBAC</td></tr>
-      <tr><td>2 real Linux VMs</td><td>multipass</td><td>G–I: etcd, cluster upgrade, static pods &amp; API server</td></tr>
+      <tr><td>3-node container cluster</td><td>colima + kind</td><td>A–F and J: workloads, scheduling, networking, storage, troubleshooting, RBAC, Helm and Kustomize</td></tr>
+      <tr><td>2 real Linux VMs</td><td>multipass</td><td>G–I and M: etcd, cluster upgrade 1.34 → 1.35, static pods &amp; API server, the mock exam. Some A–F steps marked <em>Runs on the VMs</em> (NFS, logs, admission plugins). Build it with one command: <code>bash kube-lab/lab.sh up cka</code></td></tr>
     </table>
 
     <h2>The Loop — Follow It for Every Lab</h2>
@@ -448,11 +463,190 @@ kubectl get hpa php --watch</code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
     The HPA TARGETS climbs above 50% and REPLICAS grows toward 5. Stop the load pod (Ctrl-C) and replicas fall back after a few minutes.</div>
 
+    <h3>A5 · Jobs and CronJobs</h3>
+    <p><strong>Task:</strong> Run a Job to completion. Run a Job with 6 completions, 2 at a time. Then schedule a CronJob and change its schedule.</p>
+    <pre><span class="lang">bash</span><code>kubectl create job count --image=busybox -- sh -c 'for i in 1 2 3; do echo tick $i; sleep 2; done'
+kubectl wait --for=condition=complete job/count --timeout=90s
+kubectl logs job/count</code></pre>
+    <pre><span class="lang">bash</span><code>cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: batch
+spec:
+  completions: 6        <span class="c"># 6 pods must succeed</span>
+  parallelism: 2        <span class="c"># run 2 at a time</span>
+  backoffLimit: 2       <span class="c"># give up after 2 failed pods</span>
+  activeDeadlineSeconds: 120
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: work
+        image: busybox
+        command: ["sh", "-c", "echo working; sleep 5"]
+EOF
+kubectl get pods -l job-name=batch --watch</code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># A CronJob that runs every 3 minutes</span>
+kubectl create cronjob nap --image=busybox --schedule='*/3 * * * *' -- sleep 30
+kubectl create job nap-now --from=cronjob/nap     <span class="c"># run it now, do not wait 3 minutes</span>
+kubectl get cronjob,jobs
+
+<span class="c"># Change it to run at 14:30 every Monday</span>
+kubectl patch cronjob nap -p '{"spec":{"schedule":"30 14 * * 1"}}'
+kubectl get cronjob nap</code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    A Job retries a pod until it succeeds. <code>restartPolicy</code> must be <code>Never</code> or <code>OnFailure</code>. A CronJob only creates Jobs. The five fields are minute, hour, day of month, month, day of week.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>kubectl get job batch</code> shows <code>6/6</code>. <code>kubectl get cronjob nap</code> shows the schedule <code>30 14 * * 1</code>. Run <code>bash kube-lab/lab.sh check A5</code> on the VMs, or add <code>--local</code> on KinD.</div>
+
+    <h3>A6 · ReplicaSet — orphan and adopt pods</h3>
+    <p><strong>Task:</strong> See how a ReplicaSet owns pods through labels only.</p>
+    <pre><span class="lang">bash</span><code>cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: rs-one
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: rs-one }
+  template:
+    metadata:
+      labels: { app: rs-one }
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+EOF
+kubectl get rs,pods -l app=rs-one
+
+<span class="c"># Delete the ReplicaSet but keep its pods</span>
+kubectl delete rs rs-one --cascade=orphan
+kubectl get pods -l app=rs-one           <span class="c"># the 2 pods still run</span>
+
+<span class="c"># Create it again. It adopts the pods. It does not make new ones.</span>
+kubectl apply -f - &lt;&lt;'EOF'
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata: { name: rs-one }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: rs-one } }
+  template:
+    metadata: { labels: { app: rs-one } }
+    spec: { containers: [ { name: web, image: nginx:1.27 } ] }
+EOF
+kubectl get pods -l app=rs-one           <span class="c"># same pod names, same AGE</span>
+
+<span class="c"># Change the label of one pod. The ReplicaSet lets it go and makes a new one.</span>
+POD=$(kubectl get pods -l app=rs-one -o jsonpath='{.items[0].metadata.name}')
+kubectl label pod "$POD" app=isolated --overwrite
+kubectl get pods -L app</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>kubectl get pods -L app</code> shows 2 pods with <code>rs-one</code> and 1 pod with <code>isolated</code>. The isolated pod has no owner: <code>kubectl get pod "$POD" -o jsonpath='{.metadata.ownerReferences}'</code> prints nothing.</div>
+
+    <h3>A7 · DaemonSet update strategies</h3>
+    <p><strong>Task:</strong> Compare <code>OnDelete</code> and <code>RollingUpdate</code> for a DaemonSet.</p>
+    <pre><span class="lang">bash</span><code>cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: ds-one
+spec:
+  selector:
+    matchLabels: { app: ds-one }
+  updateStrategy:
+    type: OnDelete            <span class="c"># new pods only when you delete old ones</span>
+  template:
+    metadata:
+      labels: { app: ds-one }
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.26
+EOF
+kubectl get ds ds-one              <span class="c"># one pod per schedulable node</span>
+
+kubectl set image ds/ds-one web=nginx:1.27
+kubectl get pods -l app=ds-one -o custom-columns=NAME:.metadata.name,IMAGE:.spec.containers[0].image
+<span class="c"># All pods still run 1.26. Delete one, and only its replacement gets 1.27.</span>
+kubectl delete pod "$(kubectl get pods -l app=ds-one -o jsonpath='{.items[0].metadata.name}')"
+kubectl get pods -l app=ds-one -o custom-columns=NAME:.metadata.name,IMAGE:.spec.containers[0].image
+
+<span class="c"># Switch to RollingUpdate. Now an image change rolls out by itself.</span>
+kubectl patch ds ds-one -p '{"spec":{"updateStrategy":{"type":"RollingUpdate"}}}'
+kubectl set image ds/ds-one web=nginx:1.26
+kubectl rollout status ds/ds-one
+kubectl rollout history ds/ds-one</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    After the last <code>rollout status</code>, every <code>ds-one</code> pod runs <code>nginx:1.26</code>. <code>kubectl rollout undo ds/ds-one</code> also works on a DaemonSet.</div>
+
+    <h3>A8 · Create a Custom Resource Definition</h3>
+    <p><strong>Task:</strong> Add a new API type, <code>Backup</code>, with a validated schema. Then create one.</p>
+    <pre><span class="lang">bash</span><code>cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: backups.lab.example.com      <span class="c"># must be &lt;plural&gt;.&lt;group&gt;</span>
+spec:
+  group: lab.example.com
+  scope: Namespaced
+  names:
+    plural: backups
+    singular: backup
+    kind: Backup
+    shortNames: [bk]
+  versions:
+  - name: v1
+    served: true
+    storage: true
+    schema:
+      openAPIV3Schema:
+        type: object
+        properties:
+          spec:
+            type: object
+            required: [schedule]
+            properties:
+              schedule: { type: string }
+              retain:   { type: integer, minimum: 1 }
+EOF
+kubectl get crd backups.lab.example.com
+kubectl explain backup.spec
+
+cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: lab.example.com/v1
+kind: Backup
+metadata: { name: nightly }
+spec: { schedule: "0 2 * * *", retain: 7 }
+EOF
+kubectl get bk
+
+<span class="c"># The API server checks the schema. This one must fail.</span>
+kubectl apply -f - &lt;&lt;'EOF'
+apiVersion: lab.example.com/v1
+kind: Backup
+metadata: { name: broken }
+spec: { retain: "ten" }
+EOF</code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    A CRD only stores objects. Nothing acts on a <code>Backup</code> until a controller (an operator) watches it. Gateway API, Calico and cert-manager all add their types this way.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>kubectl get bk</code> lists <code>nightly</code>. The <code>broken</code> object is refused with two errors: <code>schedule</code> is missing, and <code>retain</code> is not an integer.</div>
+
     <h4>Clean up Lab A</h4>
     <pre><span class="lang">bash</span><code>kubectl delete deploy web php --ignore-not-found
 kubectl delete pod sidecar-demo probes --ignore-not-found
 kubectl delete svc probes php --ignore-not-found
-kubectl delete hpa php --ignore-not-found</code></pre>
+kubectl delete hpa php --ignore-not-found
+kubectl delete job count batch nap-now --ignore-not-found
+kubectl delete cronjob nap --ignore-not-found
+kubectl delete rs rs-one --ignore-not-found
+kubectl delete pod -l app=isolated --ignore-not-found
+kubectl delete ds ds-one --ignore-not-found
+kubectl delete backup nightly --ignore-not-found
+kubectl delete crd backups.lab.example.com --ignore-not-found</code></pre>
   </div>
 
   <!-- ================= LAB B SCHEDULING ================= -->
@@ -584,6 +778,32 @@ kubectl uncordon cka-worker2     <span class="c"># bring the node back after</sp
     <div class="callout verify"><div class="callout-title">Verify</div>
     The drain evicts web pods one at a time and never drops below 2 available. <code>kubectl get pdb</code> shows ALLOWED DISRUPTIONS. If the app had only 2 replicas, the drain would block — that is the PDB protecting you.</div>
 
+    <h3>B7 · LimitRange — default and maximum resources</h3>
+    <p><strong>Task:</strong> In namespace <code>limits</code>, give every container a default CPU and memory, and refuse a container that asks for too much.</p>
+    <pre><span class="lang">bash</span><code>kubectl create namespace limits
+cat &lt;&lt;'EOF' | kubectl apply -n limits -f -
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: defaults
+spec:
+  limits:
+  - type: Container
+    defaultRequest: { cpu: 200m, memory: 64Mi }   <span class="c"># used when a request is missing</span>
+    default:        { cpu: 500m, memory: 128Mi }  <span class="c"># used when a limit is missing</span>
+    max:            { cpu: "1",  memory: 256Mi }
+EOF
+kubectl describe limitrange defaults -n limits
+
+kubectl run plain --image=nginx -n limits
+kubectl get pod plain -n limits -o jsonpath='{.spec.containers[0].resources}{"\n"}'
+
+<span class="c"># Ask for more than the max. The admission step refuses it.</span>
+kubectl run greedy --image=nginx -n limits \
+  --overrides='{"spec":{"containers":[{"name":"greedy","image":"nginx","resources":{"limits":{"cpu":"2"}}}]}}'</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    Pod <code>plain</code> shows requests <code>200m/64Mi</code> and limits <code>500m/128Mi</code>, but you did not write them. Pod <code>greedy</code> is refused with <code>maximum cpu usage per Container is 1</code>.</div>
+
     <h4>Clean up Lab B</h4>
     <pre><span class="lang">bash</span><code>kubectl delete pod ssd-pod tolerant vip g b --ignore-not-found
 kubectl delete deploy filler web --ignore-not-found
@@ -681,11 +901,89 @@ curl -s http://localhost/ | grep -i "welcome to nginx"</code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
     <code>curl http://localhost/</code> returns the nginx welcome page — traffic went from your Mac, through the mapped port, to ingress-nginx, to the Service, to a pod.</div>
 
+    <h3>C6 · NodePort and LoadBalancer Services</h3>
+    <p><strong>Task:</strong> Reach a Deployment from outside the cluster, first with a NodePort, then with a LoadBalancer.</p>
+    <pre><span class="lang">bash</span><code>kubectl create deployment lb-web --image=nginx --replicas=2
+kubectl expose deployment lb-web --port=80 --type=NodePort
+kubectl get svc lb-web        <span class="c"># PORT(S) shows 80:3xxxx/TCP</span>
+
+<span class="c"># The NodePort opens on every node. On the VMs, reach it from the Mac:</span>
+<span class="c">#   curl http://$(multipass info w1 | awk '/IPv4/{print $2}'):&lt;node-port&gt;</span>
+<span class="c"># On KinD the nodes are containers, so test from inside a node:</span>
+NODEPORT=$(kubectl get svc lb-web -o jsonpath='{.spec.ports[0].nodePort}')
+docker exec cka-worker curl -s "localhost:$NODEPORT" | grep -i title</code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># Change the type. Without a cloud provider, EXTERNAL-IP stays &lt;pending&gt;.</span>
+kubectl patch svc lb-web -p '{"spec":{"type":"LoadBalancer"}}'
+kubectl get svc lb-web</code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># KinD only: cloud-provider-kind plays the cloud. Run it in a second terminal.</span>
+brew install cloud-provider-kind
+sudo cloud-provider-kind</code></pre>
+    <pre><span class="lang">bash</span><code>kubectl get svc lb-web --watch     <span class="c"># EXTERNAL-IP fills in</span>
+docker ps --filter name=kindccm --format '{{.Names}} {{.Ports}}'
+curl -s http://localhost:&lt;host-port-from-above&gt; | grep -i title</code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    Each type builds on the one before. A LoadBalancer Service also has a NodePort and a ClusterIP. The <code>&lt;pending&gt;</code> external IP is not an error in the Service. It means no controller gives out load balancer addresses. On the VMs, MetalLB does that job.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The NodePort request returns <code>&lt;title&gt;Welcome to nginx!&lt;/title&gt;</code>. With cloud-provider-kind running, <code>EXTERNAL-IP</code> is no longer <code>&lt;pending&gt;</code>.</div>
+
+    <h3>C7 · Gateway API — route traffic with an HTTPRoute</h3>
+    <p><strong>Task:</strong> Install a Gateway controller, create a Gateway, and route <code>/</code> to a Service. Ingress-nginx is retired, so Gateway API is the path forward. Install the CRDs first (Add-ons step 4).</p>
+    <pre><span class="lang">bash</span><code><span class="c"># Envoy Gateway is one Gateway API controller. Any conformant one works.</span>
+helm install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 \
+  -n envoy-gateway-system --create-namespace     <span class="c"># add --skip-crds if helm says the Gateway CRDs exist</span>
+kubectl -n envoy-gateway-system rollout status deploy/envoy-gateway</code></pre>
+    <pre><span class="lang">bash</span><code>kubectl create deployment site --image=nginx
+kubectl expose deployment site --port=80
+
+cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata: { name: eg }
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: lab-gw }
+spec:
+  gatewayClassName: eg
+  listeners:
+  - { name: http, protocol: HTTP, port: 80 }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: web }
+spec:
+  parentRefs: [ { name: lab-gw } ]
+  hostnames: [ "site.lab" ]
+  rules:
+  - matches: [ { path: { type: PathPrefix, value: / } } ]
+    backendRefs: [ { name: site, port: 80 } ]
+EOF
+kubectl get gateway lab-gw          <span class="c"># PROGRAMMED becomes True</span>
+kubectl describe httproute web | grep -A3 Conditions</code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># Reach the Gateway through its Envoy Service</span>
+SVC=$(kubectl -n envoy-gateway-system get svc \
+  -l gateway.envoyproxy.io/owning-gateway-name=lab-gw -o jsonpath='{.items[0].metadata.name}')
+kubectl -n envoy-gateway-system port-forward "svc/$SVC" 8888:80 &amp;
+sleep 2
+curl -s -H 'Host: site.lab' http://localhost:8888/ | grep -i title
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: other.lab' http://localhost:8888/   <span class="c"># 404</span>
+kill %1</code></pre>
+    <div class="callout concept"><div class="callout-title">Three Roles, Three Objects</div>
+    The platform team owns the <strong>GatewayClass</strong> (which controller). The cluster operator owns the <strong>Gateway</strong> (which ports and hosts). The app team owns the <strong>HTTPRoute</strong> (which path goes to which Service). Ingress packs all three into one object.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>Host: site.lab</code> returns the nginx title. <code>Host: other.lab</code> returns <code>404</code>, because no HTTPRoute matches that host.</div>
+
     <h4>Clean up Lab C</h4>
     <pre><span class="lang">bash</span><code>kubectl delete deploy web site --ignore-not-found
 kubectl delete svc web site --ignore-not-found
 kubectl delete ingress site --ignore-not-found
-kubectl delete ns netpol --ignore-not-found</code></pre>
+kubectl delete ns netpol --ignore-not-found
+kubectl delete deploy lb-web --ignore-not-found
+kubectl delete svc lb-web --ignore-not-found
+kubectl delete httproute web --ignore-not-found
+kubectl delete gateway lab-gw --ignore-not-found</code></pre>
   </div>
 
   <!-- ================= LAB D STORAGE ================= -->
@@ -748,10 +1046,114 @@ kubectl -n lab get pvc pvc-dynamic</code></pre>
     <div class="callout warn"><div class="callout-title">Honest Limit — PVC Expansion</div>
     The guide's "expand a PVC 2Gi → 5Gi" case needs a StorageClass with <code>allowVolumeExpansion: true</code> and a driver that supports it. kind's default <code>local-path</code> provisioner does <strong>not</strong> support online expansion, so this one case cannot be fully completed on kind. Practice the concept here (patch the PVC size and read the error), and do the real expansion on a cloud cluster or a CSI driver that supports it. The command to know is: <code>kubectl patch pvc &lt;name&gt; -p '{"spec":{"resources":{"requests":{"storage":"5Gi"}}}}'</code>.</div>
 
+    <h3>D3 · ConfigMap and Secret — as files and as variables</h3>
+    <p><strong>Task:</strong> Give one pod settings from a ConfigMap and a password from a Secret. Mount each as files and read one key as a variable.</p>
+    <pre><span class="lang">bash</span><code>kubectl -n lab create configmap app-config \
+  --from-literal=color=teal --from-literal=mode=dark
+kubectl -n lab create secret generic app-secret --from-literal=password='s3cr3t-lab'
+kubectl -n lab get secret app-secret -o jsonpath='{.data.password}' | base64 -d; echo
+
+cat &lt;&lt;'EOF' | kubectl apply -n lab -f -
+apiVersion: v1
+kind: Pod
+metadata: { name: config-demo }
+spec:
+  containers:
+  - name: app
+    image: nginx
+    env:
+    - name: APP_COLOR
+      valueFrom: { configMapKeyRef: { name: app-config, key: color } }
+    volumeMounts:
+    - { name: cfg, mountPath: /etc/app }
+    - { name: sec, mountPath: /etc/secret, readOnly: true }
+  volumes:
+  - name: cfg
+    configMap: { name: app-config }
+  - name: sec
+    secret: { secretName: app-secret, defaultMode: 0400 }
+EOF
+kubectl -n lab exec config-demo -- sh -c 'echo $APP_COLOR; ls /etc/app; cat /etc/secret/password'</code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># Change the ConfigMap. The file updates; the variable does not.</span>
+kubectl -n lab patch configmap app-config -p '{"data":{"color":"orange"}}'
+sleep 60
+kubectl -n lab exec config-demo -- sh -c 'echo var=$APP_COLOR file=$(cat /etc/app/color)'</code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    A mounted ConfigMap or Secret updates in the pod after about a minute. An environment variable is read once, when the container starts. A Secret is only base64-encoded, not encrypted. CKS covers encryption at rest.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The last command prints <code>var=teal file=orange</code>.</div>
+
+    <h3>D4 · NFS PersistentVolume shared by two nodes</h3>
+    <div class="callout info"><div class="callout-title">Runs on the VMs</div>
+    This lab needs real nodes. Run <code>bash kube-lab/lab.sh up cka</code>, then work in the <code>cp</code> terminal. Both VMs already have <code>nfs-common</code>.</div>
+    <pre><span class="lang">bash</span><code><span class="c"># On cp — run an NFS server</span>
+sudo apt-get install -y nfs-kernel-server
+sudo mkdir -p /srv/nfs/share
+echo 'shared from cp' | sudo tee /srv/nfs/share/hello.txt
+echo '/srv/nfs/share *(rw,sync,no_root_squash,no_subtree_check)' | sudo tee /etc/exports
+sudo exportfs -ra
+showmount -e localhost
+
+<span class="c"># On w1 — prove that the node can mount it</span>
+<span class="c">#   sudo mount -t nfs &lt;cp-ip&gt;:/srv/nfs/share /mnt &amp;&amp; cat /mnt/hello.txt &amp;&amp; sudo umount /mnt</span></code></pre>
+    <pre><span class="lang">bash</span><code>CP_IP=$(hostname -I | awk '{print $1}')
+cat &lt;&lt;EOF | kubectl apply -f -
+apiVersion: v1
+kind: PersistentVolume
+metadata: { name: pv-nfs }
+spec:
+  capacity: { storage: 1Gi }
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs
+  nfs: { server: $CP_IP, path: /srv/nfs/share }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: pvc-nfs, namespace: lab }
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: nfs
+  resources: { requests: { storage: 200Mi } }
+EOF
+kubectl -n lab create deployment nfs-web --image=nginx --replicas=2
+kubectl -n lab set volume deployment/nfs-web --add --name=share \
+  --type=persistentVolumeClaim --claim-name=pvc-nfs --mount-path=/usr/share/nginx/html
+kubectl -n lab rollout status deployment/nfs-web
+kubectl -n lab get pods -o wide -l app=nfs-web</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>pvc-nfs</code> is <code>Bound</code> to <code>pv-nfs</code>. Both pods read the same file: <code>kubectl -n lab exec deploy/nfs-web -- cat /usr/share/nginx/html/hello.txt</code> prints <code>shared from cp</code>. Write a file in one pod and read it in the other.</div>
+
+    <h3>D5 · ResourceQuota on storage</h3>
+    <p><strong>Task:</strong> Allow at most 2 PVCs and 500Mi of storage in namespace <code>small</code>. Then go past the limit.</p>
+    <pre><span class="lang">bash</span><code>kubectl create namespace small
+kubectl -n small create quota storage-cap \
+  --hard=persistentvolumeclaims=2,requests.storage=500Mi
+for n in 1 2 3; do
+cat &lt;&lt;EOF | kubectl -n small apply -f -
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: claim-$n }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 200Mi } }
+EOF
+done
+kubectl -n small describe quota storage-cap</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>claim-1</code> and <code>claim-2</code> are created. <code>claim-3</code> is refused with <code>exceeded quota: storage-cap</code>. The quota shows <code>persistentvolumeclaims 2/2</code> and <code>requests.storage 400Mi/500Mi</code>.</div>
+
     <h4>Clean up Lab D</h4>
     <pre><span class="lang">bash</span><code>kubectl -n lab delete pod uses-pvc --ignore-not-found
 kubectl -n lab delete pvc pvc-manual pvc-dynamic --ignore-not-found
-kubectl delete pv pv-manual --ignore-not-found</code></pre>
+kubectl delete pv pv-manual --ignore-not-found
+kubectl -n lab delete pod config-demo --ignore-not-found
+kubectl -n lab delete configmap app-config --ignore-not-found
+kubectl -n lab delete secret app-secret --ignore-not-found
+kubectl -n lab delete deploy nfs-web --ignore-not-found
+kubectl -n lab delete pvc pvc-nfs --ignore-not-found
+kubectl delete pv pv-nfs --ignore-not-found
+kubectl delete ns small --ignore-not-found</code></pre>
   </div>
 
   <!-- ================= LAB E TROUBLESHOOTING ================= -->
@@ -794,13 +1196,49 @@ kubectl get nodes                       <span class="c"># back to Ready</span></
     <div class="callout verify"><div class="callout-title">Verify</div>
     The node flips NotReady → Ready as you stop and start the kubelet.</div>
 
+    <h3>E5 · Where the logs are</h3>
+    <div class="callout info"><div class="callout-title">Runs on the VMs</div>
+    On KinD, prefix the node commands with <code>docker exec cka-control-plane</code>. On the VMs, run them in the <code>cp</code> terminal.</div>
+    <p><strong>Task:</strong> Find each log source the exam expects you to know. Fill in the table below as you go.</p>
+    <pre><span class="lang">bash</span><code><span class="c"># 1. The kubelet and containerd are systemd services</span>
+systemctl status kubelet --no-pager | head -5
+sudo journalctl -u kubelet --since "10 min ago" --no-pager | tail -20
+sudo journalctl -u containerd -p err --no-pager | tail
+
+<span class="c"># 2. Container logs on disk, one directory per pod</span>
+sudo ls /var/log/pods/
+sudo ls -l /var/log/containers/ | head     <span class="c"># symlinks into /var/log/pods</span>
+
+<span class="c"># 3. The runtime view, for when the API server is down</span>
+sudo crictl ps -a | head
+sudo crictl logs "$(sudo crictl ps --name kube-apiserver -q)" 2&gt;&amp;1 | tail -5
+
+<span class="c"># 4. Control plane pods through the API</span>
+kubectl -n kube-system logs kube-apiserver-cp --tail=5
+kubectl -n kube-system logs -l k8s-app=kube-dns --tail=5
+
+<span class="c"># 5. Cluster events and metrics</span>
+kubectl get events -A --sort-by=.lastTimestamp | tail
+kubectl top nodes
+kubectl top pods -A --sort-by=memory | head</code></pre>
+    <table>
+      <tr><th>Question</th><th>Where to look</th></tr>
+      <tr><td>Node is NotReady</td><td><code>journalctl -u kubelet</code></td></tr>
+      <tr><td>API server does not answer</td><td><code>crictl ps -a</code>, <code>crictl logs</code>, <code>/var/log/pods/kube-system_kube-apiserver-*</code></td></tr>
+      <tr><td>Pod crashed before you looked</td><td><code>kubectl logs --previous</code></td></tr>
+      <tr><td>Pod never started</td><td><code>kubectl describe pod</code> events</td></tr>
+      <tr><td>Which pod uses the most memory</td><td><code>kubectl top pods --sort-by=memory</code></td></tr>
+    </table>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    You read the API server log twice: once with <code>kubectl logs</code> and once with <code>crictl logs</code>. The second way still works when the API server is down. Lab I uses it.</div>
+
     <h4>Clean up Lab E</h4>
     <pre><span class="lang">bash</span><code>kubectl delete pod crasher distroless --ignore-not-found</code></pre>
   </div>
 
   <!-- ================= LAB F RBAC ================= -->
   <div class="section" id="sec-lab-rbac">
-    <h1>Lab F · RBAC <span class="envtag env-kind">KinD</span></h1>
+    <h1>Lab F · RBAC &amp; API Access <span class="envtag env-kind">KinD</span></h1>
     <p class="lead">Grant a subject exactly the access it needs, then prove it with <code>auth can-i</code>. Runs fully on KinD.</p>
 
     <h3>F1 · Role + RoleBinding for a user</h3>
@@ -824,13 +1262,192 @@ kubectl auth can-i list nodes --as=system:serviceaccount:app:reader   <span clas
     <div class="callout verify"><div class="callout-title">Verify</div>
     The ServiceAccount can list nodes (cluster-scoped) but nothing else.</div>
 
+    <h3>F3 · Talk to the API with curl and kubectl proxy</h3>
+    <p><strong>Task:</strong> See that kubectl only sends HTTPS requests. Send the same requests yourself.</p>
+    <pre><span class="lang">bash</span><code><span class="c"># See the real requests kubectl sends</span>
+kubectl get pods -n kube-system -v=6 2&gt;&amp;1 | grep -E 'GET|POST' | head -3
+
+<span class="c"># Take the client certificate, key and CA out of your kubeconfig</span>
+kubectl config view --raw --minify -o jsonpath='{.users[0].user.client-certificate-data}' | base64 -d &gt; client.crt
+kubectl config view --raw --minify -o jsonpath='{.users[0].user.client-key-data}' | base64 -d &gt; client.key
+kubectl config view --raw --minify -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d &gt; ca.crt
+SERVER=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+
+curl -s --cert client.crt --key client.key --cacert ca.crt \
+  "$SERVER/api/v1/namespaces/kube-system/pods" | jq -r '.items[].metadata.name'
+
+<span class="c"># Create a pod with a POST</span>
+curl -s --cert client.crt --key client.key --cacert ca.crt \
+  -X POST -H 'Content-Type: application/json' "$SERVER/api/v1/namespaces/default/pods" \
+  -d '{"apiVersion":"v1","kind":"Pod","metadata":{"name":"curlpod"},"spec":{"containers":[{"name":"c","image":"nginx"}]}}' \
+  | jq -r .status.phase</code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># kubectl proxy does the TLS for you on localhost</span>
+kubectl proxy --port=8001 &amp;
+sleep 1
+curl -s localhost:8001/api/v1/namespaces/default/pods/curlpod | jq -r .status.phase
+curl -s localhost:8001/apis | jq -r '.groups[].name' | head
+kill %1
+
+<span class="c"># kubectl get --raw needs no proxy</span>
+kubectl get --raw /readyz?verbose | tail -3</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The POST prints <code>Pending</code>, and <code>kubectl get pod curlpod</code> shows the pod you made with curl. Delete the key files when you finish: <code>rm client.crt client.key ca.crt</code>. They give full admin access.</div>
+
+    <h3>F4 · Add a user with a client certificate</h3>
+    <p><strong>Task:</strong> Create user <code>dev</code> with a certificate signed by the cluster CA. Use the RoleBinding from F1, and act as <code>dev</code> for real, not with <code>--as</code>.</p>
+    <pre><span class="lang">bash</span><code>openssl genrsa -out dev.key 2048
+openssl req -new -key dev.key -out dev.csr -subj "/CN=dev/O=developers"
+
+cat &lt;&lt;EOF | kubectl apply -f -
+apiVersion: certificates.k8s.io/v1
+kind: CertificateSigningRequest
+metadata: { name: dev }
+spec:
+  request: $(base64 &lt; dev.csr | tr -d '\n')
+  signerName: kubernetes.io/kube-apiserver-client
+  expirationSeconds: 86400
+  usages: [client auth]
+EOF
+kubectl get csr dev                  <span class="c"># CONDITION: Pending</span>
+kubectl certificate approve dev
+kubectl get csr dev -o jsonpath='{.status.certificate}' | base64 -d &gt; dev.crt
+openssl x509 -in dev.crt -noout -subject -enddate</code></pre>
+    <pre><span class="lang">bash</span><code>kubectl config set-credentials dev --client-certificate=dev.crt --client-key=dev.key --embed-certs
+kubectl config set-context dev@lab --cluster="$(kubectl config view --minify -o jsonpath='{.clusters[0].name}')" \
+  --user=dev --namespace=app
+kubectl --context=dev@lab get pods          <span class="c"># allowed by the F1 Role</span>
+kubectl --context=dev@lab get pods -n default   <span class="c"># Forbidden</span>
+kubectl --context=dev@lab auth whoami</code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    Kubernetes has no user objects. The certificate CN becomes the user name and each O becomes a group. RBAC then decides what that name can do.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>auth whoami</code> prints <code>dev</code> and the group <code>developers</code>. The first <code>get pods</code> works, and the second is <code>Forbidden</code>.</div>
+
+    <h3>F5 · Turn on an admission plugin</h3>
+    <div class="callout info"><div class="callout-title">Runs on the VMs</div>
+    You edit the API server manifest on <code>cp</code>. Take a snapshot first: <code>bash kube-lab/lab.sh snapshot before-f5</code>.</div>
+    <pre><span class="lang">bash</span><code><span class="c"># Which plugins are on? kubeadm turns on NodeRestriction. The defaults are always on.</span>
+sudo grep admission /etc/kubernetes/manifests/kube-apiserver.yaml
+
+<span class="c"># Add AlwaysPullImages. The kubelet restarts the static pod when the file changes.</span>
+sudo cp /etc/kubernetes/manifests/kube-apiserver.yaml /root/kube-apiserver.yaml.bak
+sudo sed -i 's/--enable-admission-plugins=NodeRestriction/--enable-admission-plugins=NodeRestriction,AlwaysPullImages/' \
+  /etc/kubernetes/manifests/kube-apiserver.yaml
+watch -n2 'sudo crictl ps --name kube-apiserver'      <span class="c"># wait for a new container, then Ctrl-C</span>
+kubectl get --raw /readyz
+
+kubectl run pull-test --image=nginx --image-pull-policy=IfNotPresent
+kubectl get pod pull-test -o jsonpath='{.spec.containers[0].imagePullPolicy}{"\n"}'</code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># Put it back</span>
+sudo cp /root/kube-apiserver.yaml.bak /etc/kubernetes/manifests/kube-apiserver.yaml
+kubectl delete pod pull-test</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    You asked for <code>IfNotPresent</code>, but the pod has <code>Always</code>. A mutating admission plugin changed your object before it was stored. If the API server does not come back, read Lab I2.</div>
+
     <h4>Clean up Lab F</h4>
     <pre><span class="lang">bash</span><code>kubectl delete ns app --ignore-not-found
 kubectl delete clusterrole node-viewer --ignore-not-found
-kubectl delete clusterrolebinding reader-nodes --ignore-not-found</code></pre>
+kubectl delete clusterrolebinding reader-nodes --ignore-not-found
+kubectl delete pod curlpod --ignore-not-found
+kubectl delete csr dev --ignore-not-found
+kubectl config delete-context dev@lab; kubectl config delete-user dev
+rm -f client.crt client.key ca.crt dev.key dev.csr dev.crt</code></pre>
 
     <div class="callout tip"><div class="callout-title">Done With KinD?</div>
     You have now run the Workloads, Scheduling, Networking, Storage, Troubleshooting, and RBAC cases. The last three cases (etcd, upgrade, static pods/API) need real machines — continue to the VM section. To free memory first, you can tear the KinD cluster down (see Reference → Reset &amp; Teardown) and rebuild it later.</div>
+  </div>
+
+  <!-- ================= LAB J PACKAGING ================= -->
+  <div class="section" id="sec-lab-packaging">
+    <h1>Lab J · Helm &amp; Kustomize <span class="envtag env-kind">KinD</span></h1>
+    <p class="lead">Install, upgrade and roll back an app with Helm. Then build two versions of one app with Kustomize. Both tools are in the exam's Cluster Architecture domain. Work in namespace <code>pkg</code>.</p>
+    <pre><span class="lang">bash</span><code>kubectl create namespace pkg
+helm version     <span class="c"># on the VMs, install it first: curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash</span></code></pre>
+
+    <h3>J1 · Helm — install, upgrade, roll back</h3>
+    <pre><span class="lang">bash</span><code>helm repo add podinfo https://stefanprodan.github.io/podinfo
+helm repo update
+helm search repo podinfo --versions | head -3
+helm show values podinfo/podinfo | grep -E '^replicaCount|^ui:' -A2
+
+helm install web podinfo/podinfo -n pkg --version 7.0.0
+helm list -n pkg
+kubectl -n pkg get deploy
+
+helm upgrade web podinfo/podinfo -n pkg --version 7.0.0 \
+  --set replicaCount=3 --set ui.message="hello from helm"
+helm history web -n pkg
+helm get values web -n pkg
+
+helm rollback web 1 -n pkg
+helm history web -n pkg</code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># See the YAML without installing anything</span>
+helm template demo podinfo/podinfo --set replicaCount=2 | grep -E '^kind:|replicas:'</code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    A rollback does not go back in history. It makes a <em>new</em> revision (3) with the values of revision 1. Helm keeps each revision as a Secret: <code>kubectl -n pkg get secrets -l owner=helm</code>.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>helm history web -n pkg</code> lists 3 revisions, and the last one says <code>Rollback to 1</code>. <code>kubectl -n pkg get deploy web-podinfo</code> shows <code>1/1</code> again.</div>
+
+    <h3>J2 · Kustomize — one base, one overlay</h3>
+    <pre><span class="lang">bash</span><code>mkdir -p kz/base kz/overlays/prod
+cat &gt; kz/base/deployment.yaml &lt;&lt;'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: web }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: web } }
+  template:
+    metadata: { labels: { app: web } }
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.26
+        envFrom: [ { configMapRef: { name: web-config } } ]
+EOF
+cat &gt; kz/base/service.yaml &lt;&lt;'EOF'
+apiVersion: v1
+kind: Service
+metadata: { name: web }
+spec:
+  selector: { app: web }
+  ports: [ { port: 80 } ]
+EOF
+cat &gt; kz/base/kustomization.yaml &lt;&lt;'EOF'
+resources: [deployment.yaml, service.yaml]
+configMapGenerator:
+- name: web-config
+  literals: [ENV=base]
+EOF
+cat &gt; kz/overlays/prod/kustomization.yaml &lt;&lt;'EOF'
+resources: [../../base]
+namespace: pkg
+namePrefix: prod-
+labels:
+- pairs: { tier: prod }
+  includeSelectors: false
+replicas:
+- { name: web, count: 3 }
+images:
+- { name: nginx, newTag: "1.27" }
+configMapGenerator:
+- name: web-config
+  behavior: merge
+  literals: [ENV=prod]
+EOF
+kubectl kustomize kz/overlays/prod | grep -E 'name:|image:|replicas:|ENV'
+kubectl apply -k kz/overlays/prod
+kubectl -n pkg get deploy,svc,cm -l tier=prod</code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    Kustomize changes plain YAML with patches; it has no templates. The ConfigMap name gets a hash suffix, and the Deployment points at the new name. So a config change rolls the pods by itself.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>prod-web</code> runs 3 pods with <code>nginx:1.27</code>. The ConfigMap is named <code>prod-web-config-&lt;hash&gt;</code>, and <code>kubectl -n pkg exec deploy/prod-web -- printenv ENV</code> prints <code>prod</code>.</div>
+
+    <h4>Clean up Lab J</h4>
+    <pre><span class="lang">bash</span><code>helm uninstall web -n pkg
+kubectl delete -k kz/overlays/prod
+kubectl delete ns pkg
+rm -rf kz</code></pre>
   </div>
 
   <!-- ================= VM SETUP ================= -->
@@ -847,12 +1464,12 @@ kubectl delete clusterrolebinding reader-nodes --ignore-not-found</code></pre>
 multipass list                       <span class="c"># prints a header, no socket error</span></code></pre>
     <strong>Why:</strong> multipass runs a background daemon (<code>multipassd</code>) that owns the VMs. Every <code>multipass</code> command talks to it over a socket. <code>kickstart -k</code> restarts it under launchd.</div>
 
-    <div class="callout tip"><div class="callout-title">Shortcut — helper scripts</div>
-    The folder <code>kube-lab/</code> holds ready-to-run scripts for these steps: <code>launch.sh</code> (V1+V2 on the host), <code>prep-node.sh</code> (runs inside each VM), and <code>init-cp.sh</code> (V3 on cp). Run <code>bash kube-lab/launch.sh</code> to do V1 and V2 in one command, or follow the manual steps below to learn each piece.</div>
+    <div class="callout tip"><div class="callout-title">Shortcut — one command</div>
+    <code>bash kube-lab/lab.sh up cka</code> does V1–V4 for you: it launches the VMs, prepares both nodes, runs <code>kubeadm init</code>, joins <code>w1</code>, and takes a snapshot named <code>clean</code>. After any lab, <code>bash kube-lab/lab.sh restore</code> returns to that clean cluster in about a minute. Follow the manual steps below when you want to practise kubeadm for the exam. Run <code>./start.sh</code> to open this page with an in-page terminal (<strong>⌨ Terminal</strong>, or <code>Ctrl+`</code>).</div>
 
     <h3>V1 · Launch two Ubuntu VMs</h3>
-    <pre><span class="lang">bash</span><code>multipass launch --name cp --cpus 2 --memory 2G --disk 12G 22.04
-multipass launch --name w1 --cpus 2 --memory 2G --disk 12G 22.04
+    <pre><span class="lang">bash</span><code>multipass launch --name cp --cpus 2 --memory 4G --disk 20G 24.04
+multipass launch --name w1 --cpus 2 --memory 2G --disk 20G 24.04
 
 multipass list                       <span class="c"># note the cp IP (e.g. 192.168.64.x)</span>
 CP_IP=$(multipass info cp | awk '/IPv4/{print $2}')
@@ -888,12 +1505,12 @@ sudo systemctl restart containerd
 
 <span class="c"># Kubernetes packages (arm64 works from pkgs.k8s.io)</span>
 sudo mkdir -p /etc/apt/keyrings
-curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.36/deb/Release.key \
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.34/deb/Release.key \
   | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
-echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.36/deb/ /' \
+echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.34/deb/ /' \
   | sudo tee /etc/apt/sources.list.d/kubernetes.list
 sudo apt-get update
-sudo apt-get install -y kubelet kubeadm kubectl
+sudo apt-get install -y kubelet=1.34.2-1.1 kubeadm=1.34.2-1.1 kubectl=1.34.2-1.1   <span class="c"># pinned, so Lab H has an upgrade to do</span>
 sudo apt-mark hold kubelet kubeadm kubectl</code></pre>
 
     <div class="callout concept"><div class="callout-title">Why each prep step</div>
@@ -1005,40 +1622,40 @@ kubectl get deploy</code></pre>
   <!-- ================= LAB H UPGRADE ================= -->
   <div class="section" id="sec-lab-upgrade">
     <h1>Lab H · Cluster Upgrade <span class="envtag env-vm">VMs</span></h1>
-    <p class="lead">Upgrade one minor version, control plane first. Your cluster is on v1.36; upgrade to v1.37. This follows the order in the <a href="https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/" target="_blank">kubeadm upgrade documentation</a> exactly.</p>
+    <p class="lead">Upgrade one minor version, control plane first. Your cluster is on v1.34; upgrade to v1.35. This follows the order in the <a href="https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/" target="_blank">kubeadm upgrade documentation</a> exactly.</p>
 
     <div class="callout warn"><div class="callout-title">The Drain Sits in the Middle</div>
     Run the drain <strong>after</strong> <code>kubeadm upgrade apply</code> or <code>kubeadm upgrade node</code>, and <strong>before</strong> you install the new kubelet. Do it in that order here, so your hands learn the order the exam expects.</div>
 
     <h3>H1 · Read the available versions (on cp)</h3>
     <pre><span class="lang">bash</span><code><span class="c"># Point the package repo at the new minor version</span>
-sudo sed -i 's#/v1.36/#/v1.37/#' /etc/apt/sources.list.d/kubernetes.list
-curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key \
+sudo sed -i 's#/v1.34/#/v1.35/#' /etc/apt/sources.list.d/kubernetes.list
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.35/deb/Release.key \
   | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg --yes
 sudo apt-get update
 
-<span class="c"># Copy the exact package string from this output, e.g. 1.37.0-1.1</span>
+<span class="c"># Copy the exact package string from this output, e.g. 1.35.2-1.1</span>
 sudo apt-cache madison kubeadm</code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    <code>apt-cache madison kubeadm</code> lists <code>1.37.x-*</code> rows. If it still shows only 1.36, the <code>sed</code> did not match. Open the file and check the URL by hand.</div>
+    <code>apt-cache madison kubeadm</code> lists <code>1.35.2-1.1</code> rows. If it still shows only 1.34, the <code>sed</code> did not match. Open the file and check the URL by hand.</div>
 
     <h3>H2 · Upgrade the control plane (on cp)</h3>
     <pre><span class="lang">bash</span><code><span class="c"># 1. Upgrade the kubeadm binary</span>
 sudo apt-mark unhold kubeadm &amp;&amp; \
-sudo apt-get update &amp;&amp; sudo apt-get install -y kubeadm='1.37.x-*' &amp;&amp; \
+sudo apt-get update &amp;&amp; sudo apt-get install -y kubeadm='1.35.2-1.1' &amp;&amp; \
 sudo apt-mark hold kubeadm
 kubeadm version
 
 <span class="c"># 2. Plan, then apply. 'plan' runs on the FIRST control plane node only.</span>
 sudo kubeadm upgrade plan
-sudo kubeadm upgrade apply v1.37.x
+sudo kubeadm upgrade apply v1.35.2
 
 <span class="c"># 3. Drain — after the apply, before the kubelet</span>
 kubectl drain cp --ignore-daemonsets --delete-emptydir-data
 
 <span class="c"># 4. Upgrade kubelet and kubectl. kubeadm does NOT do this.</span>
 sudo apt-mark unhold kubelet kubectl &amp;&amp; \
-sudo apt-get update &amp;&amp; sudo apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*' &amp;&amp; \
+sudo apt-get update &amp;&amp; sudo apt-get install -y kubelet='1.35.2-1.1' kubectl='1.35.2-1.1' &amp;&amp; \
 sudo apt-mark hold kubelet kubectl
 
 <span class="c"># 5. Restart the kubelet, then bring the node back</span>
@@ -1046,14 +1663,14 @@ sudo systemctl daemon-reload
 sudo systemctl restart kubelet
 kubectl uncordon cp</code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    <code>kubectl get nodes</code> shows <code>cp</code> at <code>v1.37.x</code> and <code>Ready</code>, with no <code>SchedulingDisabled</code>. If the kubelet does not start, read <code>journalctl -xeu kubelet</code>.</div>
+    <code>kubectl get nodes</code> shows <code>cp</code> at <code>v1.35.2</code> and <code>Ready</code>, with no <code>SchedulingDisabled</code>. If the kubelet does not start, read <code>journalctl -xeu kubelet</code>.</div>
 
     <h3>H3 · Upgrade the worker (on w1)</h3>
     <p>The worker uses <code>kubeadm upgrade node</code>, not <code>kubeadm upgrade apply</code>. There is no <code>plan</code> step. Everything else matches H2.</p>
-    <pre><span class="lang">bash</span><code><span class="c"># On w1 — point the repo at v1.37 and upgrade kubeadm</span>
-sudo sed -i 's#/v1.36/#/v1.37/#' /etc/apt/sources.list.d/kubernetes.list
+    <pre><span class="lang">bash</span><code><span class="c"># On w1 — point the repo at v1.35 and upgrade kubeadm</span>
+sudo sed -i 's#/v1.34/#/v1.35/#' /etc/apt/sources.list.d/kubernetes.list
 sudo apt-get update
-sudo apt-mark unhold kubeadm &amp;&amp; sudo apt-get install -y kubeadm='1.37.x-*' &amp;&amp; sudo apt-mark hold kubeadm
+sudo apt-mark unhold kubeadm &amp;&amp; sudo apt-get install -y kubeadm='1.35.2-1.1' &amp;&amp; sudo apt-mark hold kubeadm
 
 <span class="c"># On w1 — update the local kubelet configuration</span>
 sudo kubeadm upgrade node
@@ -1062,21 +1679,21 @@ sudo kubeadm upgrade node
 kubectl drain w1 --ignore-daemonsets --delete-emptydir-data
 
 <span class="c"># On w1 — kubelet and kubectl, then restart</span>
-sudo apt-mark unhold kubelet kubectl &amp;&amp; sudo apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*' &amp;&amp; sudo apt-mark hold kubelet kubectl
+sudo apt-mark unhold kubelet kubectl &amp;&amp; sudo apt-get install -y kubelet='1.35.2-1.1' kubectl='1.35.2-1.1' &amp;&amp; sudo apt-mark hold kubelet kubectl
 sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart kubelet
 
 <span class="c"># On cp</span>
 kubectl uncordon w1</code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    <code>kubectl get nodes</code> shows both nodes at <code>v1.37.x</code> and Ready. You upgraded control plane before worker, one minor at a time — the exam's rules.</div>
+    <code>kubectl get nodes</code> shows both nodes at <code>v1.35.2</code> and Ready. You upgraded control plane before worker, one minor at a time — the exam's rules.</div>
 
     <h3>H4 · Break it on purpose, then recover</h3>
     <pre><span class="lang">bash</span><code><span class="c"># Try to skip a minor version. kubeadm must refuse.</span>
-sudo kubeadm upgrade apply v1.39.0
+sudo kubeadm upgrade apply v1.37.0
 
 <span class="c"># Forget the unhold. apt must refuse to change the version.</span>
 sudo apt-mark hold kubeadm
-sudo apt-get install -y kubeadm='1.37.x-*'
+sudo apt-get install -y kubeadm='1.35.2-1.1'
 
 <span class="c"># Leave a node cordoned, then find it</span>
 kubectl cordon w1
@@ -1126,6 +1743,216 @@ sleep 30
 kubectl get nodes                       <span class="c"># works again</span></code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
     <code>kubectl</code> fails while the flag is bad, and recovers after you restore the file. You diagnosed a downed control plane with <code>crictl</code> — a real exam skill.</div>
+  </div>
+
+  <!-- ================= LAB M MOCK EXAM ================= -->
+  <div class="section" id="sec-lab-mock">
+    <h1>Lab M · Mock Exam <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">Seventeen tasks across every domain. No commands are given. Work the way the exam works: read the task, decide, do, check. Each task has a hidden solution and an automatic check.</p>
+
+    <div class="callout warn"><div class="callout-title">Before You Start</div>
+    <ol class="steps">
+      <li>Build or reset the VMs: <code>bash kube-lab/lab.sh up cka</code>, or <code>bash kube-lab/lab.sh restore</code> if they exist.</li>
+      <li>On <code>cp</code>, the task files are in <code>~/lab/mock/</code>. Create the namespace: <code>kubectl create ns mock</code>.</li>
+      <li>Start the timer. The exam gives 2 hours for 15–20 tasks.</li>
+      <li>Check one task: <code>bash kube-lab/lab.sh check mock-03</code>. Check all: <code>bash kube-lab/lab.sh check mock</code>. In the browser, use the <code>host</code> terminal tab: <code>check mock</code>.</li>
+    </ol></div>
+
+    <div class="mock-timer" id="mock-timer">
+      <span class="mock-clock" id="mock-clock">2:00:00</span>
+      <button class="mock-btn" onclick="mockTimer('start')">Start</button>
+      <button class="mock-btn" onclick="mockTimer('pause')">Pause</button>
+      <button class="mock-btn" onclick="mockTimer('reset')">Reset</button>
+    </div>
+
+    <h3>M1 · Fix a pod that does not start</h3>
+    <p>Create the pod in <code>~/lab/mock/m01-pod.yaml</code> in namespace <code>mock</code>. It does not reach <code>Running</code>. Find out why and fix it. Do not rename the pod.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock apply -f ~/lab/mock/m01-pod.yaml
+kubectl -n mock describe pod m01-web | tail     <span class="c"># ErrImagePull: the tag has a typo</span>
+kubectl -n mock set image pod/m01-web web=nginx:1.27-alpine
+kubectl -n mock get pod m01-web                 <span class="c"># Pending? describe again: the node selector matches no node</span>
+kubectl -n mock get pod m01-web -o yaml &gt; m01.yaml
+<span class="c"># remove the nodeSelector block, then:</span>
+kubectl -n mock replace --force -f m01.yaml</code></pre>
+    </details>
+
+    <h3>M2 · Make every container Ready</h3>
+    <p>Apply <code>~/lab/mock/m02-deploy.yaml</code>. The Deployment <code>m02-app</code> has two containers: a web server on port 80 and a log helper. Fix it so that both containers in every pod are Ready.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock apply -f ~/lab/mock/m02-deploy.yaml
+kubectl -n mock get pods -l app=m02-app          <span class="c"># 1/2 Ready, restarts climbing</span>
+kubectl -n mock logs deploy/m02-app -c helper     <span class="c"># "sleeep: not found"</span>
+kubectl -n mock describe pod -l app=m02-app | grep -A3 Readiness   <span class="c"># probe on port 8080</span>
+kubectl -n mock edit deploy m02-app
+<span class="c"># fix the helper command to 'sleep' and the readinessProbe port to 80</span></code></pre>
+    </details>
+
+    <h3>M3 · Pin a pod to the worker</h3>
+    <p>Create pod <code>m03-pinned</code> (image <code>nginx</code>) in <code>mock</code>. It must run on <code>w1</code>, and you must use <code>nodeSelector</code> to put it there.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl get nodes --show-labels | grep w1     <span class="c"># kubernetes.io/hostname=w1</span>
+kubectl -n mock run m03-pinned --image=nginx \
+  --overrides='{"spec":{"nodeSelector":{"kubernetes.io/hostname":"w1"}}}'
+kubectl -n mock get pod m03-pinned -o wide</code></pre>
+    </details>
+
+    <h3>M4 · Right-size the resources</h3>
+    <p>Apply <code>~/lab/mock/m04-pod.yaml</code>. Pod <code>m04-hungry</code> keeps restarting. Change it so that the CPU limit is exactly twice the CPU request, and the memory limit is the smallest multiple of 32Mi that keeps the pod <code>Running</code> for at least one minute.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock describe pod m04-hungry | grep -A2 'Last State'   <span class="c"># OOMKilled</span>
+kubectl -n mock get pod m04-hungry -o yaml &gt; m04.yaml
+<span class="c"># The container fills 80Mi of memory. Set limits.memory: 96Mi and limits.cpu: 500m (request is 250m).</span>
+kubectl -n mock replace --force -f m04.yaml
+kubectl -n mock get pod m04-hungry -w</code></pre>
+    </details>
+
+    <h3>M5 · Delete by label</h3>
+    <p>Apply <code>~/lab/mock/m05-pods.yaml</code>. It creates six pods. Delete only the pods that belong to the <code>gopher</code> owner, with one <code>kubectl delete</code> command that uses a selector. Find the label key yourself.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock get pods --show-labels
+kubectl -n mock delete pods -l owner=gopher</code></pre>
+    </details>
+
+    <h3>M6 · A CronJob with a fixed time</h3>
+    <p>Create CronJob <code>m06-nap</code> in <code>mock</code> that runs <code>busybox</code> with <code>sleep 30</code> every 3 minutes. Then change it to run once a week, on Wednesday at 07:15.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock create cronjob m06-nap --image=busybox --schedule='*/3 * * * *' -- sleep 30
+kubectl -n mock patch cronjob m06-nap -p '{"spec":{"schedule":"15 7 * * 3"}}'</code></pre>
+    </details>
+
+    <h3>M7 · Mount a Secret</h3>
+    <p>Create Secret <code>m07-menu</code> with key <code>dish</code> and value <code>laksa</code>. Create Deployment <code>m07-kitchen</code> (image <code>nginx</code>) that mounts the Secret at <code>/menu</code>.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock create secret generic m07-menu --from-literal=dish=laksa
+kubectl -n mock create deployment m07-kitchen --image=nginx
+kubectl -n mock set volume deploy/m07-kitchen --add --name=menu \
+  --type=secret --secret-name=m07-menu --mount-path=/menu
+kubectl -n mock exec deploy/m07-kitchen -- cat /menu/dish</code></pre>
+    </details>
+
+    <h3>M8 · Update, then roll back</h3>
+    <p>Change <code>m07-kitchen</code> to image <code>nginx:1.27-alpine</code> and confirm it runs. Then roll back to the image it had before.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock set image deploy/m07-kitchen nginx=nginx:1.27-alpine
+kubectl -n mock rollout status deploy/m07-kitchen
+kubectl -n mock rollout undo deploy/m07-kitchen
+kubectl -n mock get deploy m07-kitchen -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'</code></pre>
+    </details>
+
+    <h3>M9 · Add persistent storage</h3>
+    <p>Create a PersistentVolume <code>m09-pv</code> of 200Mi (any volume type; Lab D4's NFS share is a good one). Create PVC <code>m09-claim</code> in <code>mock</code> that binds to it. Mount the claim in <code>m07-kitchen</code> at <code>/data</code>.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>cat &lt;&lt;EOF | kubectl apply -f -
+apiVersion: v1
+kind: PersistentVolume
+metadata: { name: m09-pv }
+spec:
+  capacity: { storage: 200Mi }
+  accessModes: [ReadWriteMany]
+  storageClassName: ""
+  nfs: { server: $(hostname -I | awk '{print $1}'), path: /srv/nfs/share }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: m09-claim, namespace: mock }
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ""
+  volumeName: m09-pv
+  resources: { requests: { storage: 200Mi } }
+EOF
+kubectl -n mock set volume deploy/m07-kitchen --add --name=data \
+  --type=persistentVolumeClaim --claim-name=m09-claim --mount-path=/data</code></pre>
+    </details>
+
+    <h3>M10 · NetworkPolicy — block, then allow one port</h3>
+    <p>Create Deployment <code>m10-api</code> (image <code>nginx</code>). Create NetworkPolicy <code>m10-guard</code> that blocks all incoming traffic to those pods only. Prove it. Then change the same policy so that pods with label <code>role=client</code> can reach port 80.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock create deployment m10-api --image=nginx
+kubectl -n mock expose deployment m10-api --port=80
+cat &lt;&lt;'EOF' | kubectl -n mock apply -f -
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: m10-guard }
+spec:
+  podSelector: { matchLabels: { app: m10-api } }
+  policyTypes: [Ingress]
+  ingress:
+  - from: [ { podSelector: { matchLabels: { role: client } } } ]
+    ports: [ { port: 80, protocol: TCP } ]
+EOF
+kubectl -n mock run c1 --rm -it --image=busybox --labels=role=client --restart=Never -- wget -qO- -T2 m10-api
+kubectl -n mock run c2 --rm -it --image=busybox --restart=Never -- wget -qO- -T2 m10-api   <span class="c"># times out</span></code></pre>
+    </details>
+
+    <h3>M11 · Fix a security context</h3>
+    <p>Apply <code>~/lab/mock/m11-pod.yaml</code>. Pod <code>m11-secure</code> does not start. Make it run. Keep <code>readOnlyRootFilesystem: true</code>, and make sure the container does not run as root.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock logs m11-secure        <span class="c"># cannot create /tmp/... : Read-only file system</span>
+kubectl -n mock get pod m11-secure -o yaml &gt; m11.yaml
+<span class="c"># the image is built for user 101: run 'kubectl -n mock exec m11-secure -- id' while it runs, or read the image docs</span>
+<span class="c"># set runAsUser: 101 and runAsNonRoot: true (remove runAsUser: 0)</span>
+<span class="c"># add an emptyDir volume mounted at /tmp</span>
+kubectl -n mock replace --force -f m11.yaml</code></pre>
+    </details>
+
+    <h3>M12 · ServiceAccount and ClusterRole</h3>
+    <p>Create ServiceAccount <code>m12-bot</code> in <code>mock</code>. Create ClusterRole <code>m12-pod-editor</code> that allows only <code>create</code>, <code>delete</code> and <code>list</code> on pods. Bind it to the ServiceAccount in all namespaces. Write a token for the ServiceAccount, and only the token, into <code>/tmp/m12-token</code> on cp.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock create serviceaccount m12-bot
+kubectl create clusterrole m12-pod-editor --verb=create,delete,list --resource=pods
+kubectl create clusterrolebinding m12-pod-editor --clusterrole=m12-pod-editor \
+  --serviceaccount=mock:m12-bot
+kubectl -n mock create token m12-bot &gt; /tmp/m12-token
+kubectl auth can-i delete pods -A --as=system:serviceaccount:mock:m12-bot</code></pre>
+    </details>
+
+    <h3>M13 · Service type</h3>
+    <p>Create pod <code>m13-web</code> (image <code>nginx</code>, port 80) and Service <code>m13-svc</code> that can be reached from outside the cluster. Prove it from the Mac. Then change the Service so that it can only be reached from inside the cluster.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock run m13-web --image=nginx --port=80
+kubectl -n mock expose pod m13-web --name=m13-svc --port=80 --type=NodePort
+kubectl -n mock get svc m13-svc    <span class="c"># from the Mac: curl http://&lt;w1-ip&gt;:&lt;nodePort&gt;</span>
+kubectl -n mock patch svc m13-svc -p '{"spec":{"type":"ClusterIP"}}'   <span class="c"># the API server drops the nodePort</span></code></pre>
+    </details>
+
+    <h3>M14 · DNS name</h3>
+    <p>Write the fully qualified DNS name of <code>m13-svc</code> into <code>/tmp/m14-fqdn</code> on cp. Prove that the name resolves from a pod.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>echo m13-svc.mock.svc.cluster.local &gt; /tmp/m14-fqdn
+kubectl -n mock run dns --rm -it --image=busybox --restart=Never -- nslookup m13-svc.mock.svc.cluster.local</code></pre>
+    </details>
+
+    <h3>M15 · Route by host name</h3>
+    <p>Create Ingress <code>m15-ing</code> in <code>mock</code> with class <code>nginx</code>. Requests for host <code>web.lab</code> go to <code>m13-svc</code> port 80. (No controller runs on the VMs, so the check reads the object only.)</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock create ingress m15-ing --class=nginx --rule="web.lab/*=m13-svc:80"</code></pre>
+    </details>
+
+    <h3>M16 · Skip the scheduler</h3>
+    <p>Create pod <code>m16-direct</code> (image <code>busybox</code>, command <code>sleep 3600</code>) on <code>w1</code> without the scheduler.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>kubectl -n mock run m16-direct --image=busybox \
+  --overrides='{"spec":{"nodeName":"w1"}}' -- sleep 3600
+kubectl -n mock get events --field-selector involvedObject.name=m16-direct   <span class="c"># no "Scheduled" event</span></code></pre>
+    </details>
+
+    <h3>M17 · Back up etcd</h3>
+    <p>Save an etcd snapshot to <code>/opt/backup/etcd.db</code> on cp.</p>
+    <details class="sol"><summary>Solution</summary>
+    <pre><span class="lang">bash</span><code>sudo mkdir -p /opt/backup
+sudo ETCDCTL_API=3 etcdctl snapshot save /opt/backup/etcd.db \
+  --endpoints=https://127.0.0.1:2379 \
+  --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/server.crt \
+  --key=/etc/kubernetes/pki/etcd/server.key
+<span class="c"># no etcdctl yet? Lab G1 installs it.</span></code></pre>
+    </details>
+
+    <h4>Score and reset</h4>
+    <pre><span class="lang">bash</span><code>bash kube-lab/lab.sh check mock     <span class="c"># every task, then a total</span>
+bash kube-lab/lab.sh restore        <span class="c"># back to a clean cluster for another try</span></code></pre>
   </div>
 
   <!-- ================= COMMAND REFERENCE ================= -->
@@ -1189,6 +2016,7 @@ multipass purge</code></pre>
 <script src="link-guides.js"></script>
 <script src="sidebar-tree.js?v=5"></script>
 <script src="theme-toggle.js"></script>
+<script src="lab-terminal.js"></script>
 <script>
 /* One namespace with the study guide, so a single progress store covers both.
    The lab prefixes its own keys with 'lab:' — see guideProgKey in link-guides.js. */
@@ -1199,7 +2027,8 @@ const titles = {
   create:'Create the KinD Cluster', addons:'Install Add-ons',
   'lab-workloads':'Lab A · Workloads', 'lab-scheduling':'Lab B · Scheduling',
   'lab-networking':'Lab C · Networking', 'lab-storage':'Lab D · Storage',
-  'lab-trouble':'Lab E · Troubleshooting', 'lab-rbac':'Lab F · RBAC',
+  'lab-trouble':'Lab E · Troubleshooting', 'lab-rbac':'Lab F · RBAC & API Access',
+  'lab-packaging':'Lab J · Helm & Kustomize', 'lab-mock':'Lab M · Mock Exam',
   'vm-setup':'Provision VMs + kubeadm', 'lab-etcd':'Lab G · etcd Backup/Restore',
   'lab-upgrade':'Lab H · Cluster Upgrade', 'lab-static':'Lab I · Static Pods & API',
   cheatsheet:'Command Reference', teardown:'Reset & Teardown', fixlab:'Fix the Lab'
@@ -1278,6 +2107,30 @@ function updateBadges(){
     b.textContent = done + '/' + h3s.length;
   });
 }
+/* ---- Lab M timer. Remembers the end time, so a reload keeps counting. ---- */
+const MOCK_KEY = GUIDE + '-mock-timer';
+const MOCK_TOTAL = 2 * 3600 * 1000;
+let mockTick = null;
+function mockState(){ try { return JSON.parse(localStorage.getItem(MOCK_KEY)) || { left: MOCK_TOTAL }; } catch(e){ return { left: MOCK_TOTAL }; } }
+function mockSave(st){ try { localStorage.setItem(MOCK_KEY, JSON.stringify(st)); } catch(e){} }
+function mockLeft(st){ return st.end ? Math.max(0, st.end - Date.now()) : st.left; }
+function mockRender(){
+  const el = document.getElementById('mock-clock'); if (!el) return;
+  const st = mockState(), ms = mockLeft(st), t = Math.round(ms / 1000);
+  const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60;
+  el.textContent = h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+  el.classList.toggle('low', ms < 15 * 60 * 1000);
+  if (st.end && ms === 0) { clearInterval(mockTick); mockTick = null; }
+}
+function mockTimer(action){
+  const st = mockState();
+  if (action === 'start' && !st.end) mockSave({ end: Date.now() + st.left });
+  if (action === 'pause' && st.end) mockSave({ left: mockLeft(st) });
+  if (action === 'reset') mockSave({ left: MOCK_TOTAL });
+  clearInterval(mockTick); mockTick = null;
+  if (mockState().end) mockTick = setInterval(mockRender, 1000);
+  mockRender();
+}
 function resetProgress(){
   if (!confirm('Clear lab progress on this device?\n\nYour study guide progress is kept.')) return;
   const p = loadProg();
@@ -1293,6 +2146,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initProgress();
   initAskClaude({ guide: GUIDE });
   initGuideLinks({ side: SIDE });
+  initLabTerminal({ guide: GUIDE });
+  mockTimer('init');
 });
 </script>
 </body>

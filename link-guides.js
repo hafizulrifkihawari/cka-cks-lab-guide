@@ -27,11 +27,11 @@
 
   /* Which labs practise which domain. One domain, many labs. */
   var MAP = {
-    cluster:         ['vm-setup', 'lab-etcd', 'lab-upgrade', 'lab-static', 'lab-rbac'],
+    cluster:         ['vm-setup', 'lab-etcd', 'lab-upgrade', 'lab-static', 'lab-rbac', 'lab-packaging'],
     workloads:       ['lab-workloads', 'lab-scheduling'],
     networking:      ['lab-networking'],
     storage:         ['lab-storage'],
-    troubleshooting: ['lab-trouble']
+    troubleshooting: ['lab-trouble', 'lab-mock']
   };
 
   var LAB_TITLES = {
@@ -43,7 +43,9 @@
     'lab-networking': 'Lab C · Networking',
     'lab-storage':    'Lab D · Storage',
     'lab-trouble':    'Lab E · Troubleshooting',
-    'lab-rbac':       'Lab F · RBAC',
+    'lab-rbac':       'Lab F · RBAC & API Access',
+    'lab-packaging':  'Lab J · Helm & Kustomize',
+    'lab-mock':       'Lab M · Mock Exam',
     'vm-setup':       'Provision VMs + kubeadm',
     'lab-etcd':       'Lab G · etcd Backup/Restore',
     'lab-upgrade':    'Lab H · Cluster Upgrade',

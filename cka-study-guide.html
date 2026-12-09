@@ -312,7 +312,7 @@ details.pcase > summary:hover { background:var(--pcase-hover-bg); }
     The 5 domains and their weights did not change. The Linux Foundation added new competencies. Learn these new topics: <strong>Helm</strong> and <strong>Kustomize</strong> (Workloads), the <strong>Gateway API</strong> (Networking), and <strong>CRDs and Operators</strong> (Cluster Architecture). This guide covers all of them.</div>
 
     <div class="callout tip"><div class="callout-title">Kubernetes Version</div>
-    The exam always runs a recent Kubernetes minor release and updates a few weeks after each release. Check the CNCF curriculum for the version your sitting uses. Examples here follow the current kubernetes.io documentation, which upgrades <strong>v1.36 → v1.37</strong>; the commands and manifests are stable across these versions. Do not memorize a version number — practice the tasks.</div>
+    The exam always runs a recent Kubernetes minor release and updates a few weeks after each release. Check the CNCF curriculum for the version your sitting uses. Examples here install <strong>v1.34</strong> and upgrade to <strong>v1.33</strong>, the same path as the lab VMs (<code>kube-lab/lab.sh up cka</code>). The commands and manifests are stable across recent versions. Do not memorize a version number — practice the tasks.</div>
 
     <h2>Exam at a Glance</h2>
     <div class="card-grid">
@@ -860,11 +860,11 @@ systemctl enable containerd</code></pre>
     <pre><span class="lang">bash</span><code><span class="c"># Add the repository key</span>
 apt-get install -y apt-transport-https ca-certificates curl gpg
 mkdir -p /etc/apt/keyrings
-curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.36/deb/Release.key \
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.34/deb/Release.key \
   | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
 
 <span class="c"># Add the repository itself</span>
-echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.36/deb/ /' \
+echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.34/deb/ /' \
   | tee /etc/apt/sources.list.d/kubernetes.list
 
 apt-get update
@@ -877,7 +877,7 @@ apt-mark hold kubelet kubeadm kubectl
 kubeadm version
 kubelet --version</code></pre>
     <div class="callout info"><div class="callout-title">Version Numbers in This Guide</div>
-    This page installs <strong>v1.36</strong> and upgrades to <strong>v1.37</strong>, so the upgrade crosses exactly one minor version. Check the CNCF curriculum PDF for the version your exam runs, then substitute it everywhere. The commands do not change. Only the digits change.</div>
+    This page installs <strong>v1.34</strong> and upgrades to <strong>v1.35</strong>, so the upgrade crosses exactly one minor version. Check the CNCF curriculum PDF for the version your exam runs, then substitute it everywhere. The commands do not change. Only the digits change.</div>
     <div class="callout tip"><div class="callout-title">What Each Package Does</div>
     <strong>kubeadm</strong> builds and upgrades the cluster. It is a one-shot tool, not a service.<br>
     <strong>kubelet</strong> is the agent that runs on every node forever. It is a systemd service.<br>
@@ -937,7 +937,7 @@ kubelet --version</code></pre>
     <pre><span class="lang">bash</span><code>kubeadm init \
   --apiserver-advertise-address=192.168.56.10 \
   --pod-network-cidr=10.244.0.0/16 \
-  --kubernetes-version=v1.36.0</code></pre>
+  --kubernetes-version=v1.34.0</code></pre>
     <table>
       <tr><th>Flag</th><th>Meaning</th><th>When you need it</th></tr>
       <tr><td><code>--apiserver-advertise-address</code></td><td>The node IP that other nodes use to reach the API server.</td><td>Set it when the node has more than one network interface. kubeadm otherwise guesses, and may pick the wrong one.</td></tr>
@@ -966,7 +966,7 @@ kubectl get nodes</code></pre>
     <h3>4.3 Expect NotReady — that is correct</h3>
     <pre><span class="lang">bash</span><code>$ kubectl get nodes
 NAME           STATUS     ROLES           AGE   VERSION
-controlplane   NotReady   control-plane   45s   v1.36.0</code></pre>
+controlplane   NotReady   control-plane   45s   v1.34.0</code></pre>
     <p>The node reports <code>NotReady</code> because no pod network exists yet. CoreDNS also stays <code>Pending</code> for the same reason. Install a CNI plugin next and both problems clear.</p>
 
     <h2>5. Step 3 — Install a CNI Plugin</h2>
@@ -1133,7 +1133,7 @@ etcdctl $E endpoint status --cluster --write-out=table   <span class="c"># shows
     Drain the node <strong>after</strong> you run <code>kubeadm upgrade apply</code> or <code>kubeadm upgrade node</code>, and <strong>before</strong> you install the new kubelet. Many older guides drain first. The Kubernetes documentation puts the drain between those two steps, because <code>kubeadm upgrade</code> only rewrites static pod manifests and configuration. The workload must leave the node before the kubelet itself restarts.</div>
     <div class="callout concept"><div class="callout-title">Why These Rules Exist</div>
     <strong>Control plane first.</strong> The API server must be the same version as, or newer than, every component that talks to it. Upgrade a kubelet past its API server and the kubelet may send a request the API server cannot answer.<br><br>
-    <strong>One minor version at a time.</strong> Kubernetes promises compatibility only across a small gap, called the <em>version skew policy</em>. kubeadm enforces it. A jump from 1.35 to 1.37 is refused. Do 1.35 → 1.36, then 1.36 → 1.37.<br><br>
+    <strong>One minor version at a time.</strong> Kubernetes promises compatibility only across a small gap, called the <em>version skew policy</em>. kubeadm enforces it. A jump from 1.33 to 1.35 is refused. Do 1.33 → 1.34, then 1.34 → 1.35.<br><br>
     <strong>Drain for a minor version.</strong> A minor version change of the kubelet needs a drain. A drain moves the running pods to other nodes first. The kubelet then restarts with nothing live on the node.</div>
     <table>
       <tr><th>Component</th><th>Allowed difference from kube-apiserver</th></tr>
@@ -1154,26 +1154,26 @@ etcdctl $E endpoint status --cluster --write-out=table   <span class="c"># shows
     <h3>8.2 Find the target version</h3>
     <p>Each <code>pkgs.k8s.io</code> repository URL serves exactly one minor version. To cross a minor version, point the repository at the new minor version first.</p>
     <pre><span class="lang">bash</span><code><span class="c"># Debian, Ubuntu — point the repo at the NEW minor version</span>
-sudo sed -i 's|/v1.36/|/v1.37/|' /etc/apt/sources.list.d/kubernetes.list
-curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key \
+sudo sed -i 's|/v1.34/|/v1.35/|' /etc/apt/sources.list.d/kubernetes.list
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.35/deb/Release.key \
   | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg --yes
 sudo apt-get update
 
 <span class="c"># Now list the exact package strings available</span>
 sudo apt-cache madison kubeadm
-<span class="c"># Read the latest 1.37.x-* line. Copy that string.</span></code></pre>
+<span class="c"># Read the latest 1.35.x-* line. Copy that string.</span></code></pre>
     <pre><span class="lang">bash</span><code><span class="c"># CentOS, RHEL, Fedora — DNF4 (Fedora &lt; 41, RHEL/CentOS &lt; 10)</span>
 sudo dnf list --showduplicates kubeadm --disableexcludes=kubernetes
 
 <span class="c"># CentOS, RHEL, Fedora — DNF5</span>
 sudo dnf list --showduplicates kubeadm --setopt=disable_excludes=kubernetes</code></pre>
     <div class="callout warn"><div class="callout-title">The Version String Has a Suffix</div>
-    The <code>pkgs.k8s.io</code> repository uses the format <code>1.37.0-1.1</code>. The old <code>1.37.0-00</code> format no longer exists. Never type the version from memory. Run <code>apt-cache madison kubeadm</code> and copy the exact string. The commands below write it as <code>1.37.x-*</code>; replace <code>x</code> with the patch number you found.</div>
+    The <code>pkgs.k8s.io</code> repository uses the format <code>1.35.0-1.1</code>. The old <code>1.35.0-00</code> format no longer exists. Never type the version from memory. Run <code>apt-cache madison kubeadm</code> and copy the exact string. The commands below write it as <code>1.35.x-*</code>; replace <code>x</code> with the patch number you found.</div>
 
     <h3>8.3 Upgrade the first control plane node</h3>
     <pre><span class="lang">bash</span><code><span class="c"># 1. Upgrade the kubeadm binary itself</span>
 sudo apt-mark unhold kubeadm &amp;&amp; \
-sudo apt-get update &amp;&amp; sudo apt-get install -y kubeadm='1.37.x-*' &amp;&amp; \
+sudo apt-get update &amp;&amp; sudo apt-get install -y kubeadm='1.35.x-*' &amp;&amp; \
 sudo apt-mark hold kubeadm
 
 kubeadm version              <span class="c"># confirm before you continue</span>
@@ -1182,14 +1182,14 @@ kubeadm version              <span class="c"># confirm before you continue</span
 sudo kubeadm upgrade plan
 
 <span class="c"># 3. Apply the control plane upgrade. Run this on the FIRST node only.</span>
-sudo kubeadm upgrade apply v1.37.x
+sudo kubeadm upgrade apply v1.35.x
 
 <span class="c"># 4. Drain the node (run where kubectl works)</span>
 kubectl drain &lt;node-to-drain&gt; --ignore-daemonsets --delete-emptydir-data
 
 <span class="c"># 5. Upgrade kubelet and kubectl — kubeadm does NOT do this</span>
 sudo apt-mark unhold kubelet kubectl &amp;&amp; \
-sudo apt-get update &amp;&amp; sudo apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*' &amp;&amp; \
+sudo apt-get update &amp;&amp; sudo apt-get install -y kubelet='1.35.x-*' kubectl='1.35.x-*' &amp;&amp; \
 sudo apt-mark hold kubelet kubectl
 
 <span class="c"># 6. Restart the kubelet</span>
@@ -1202,15 +1202,15 @@ kubectl uncordon &lt;node-to-drain&gt;
 <span class="c"># 8. Verify</span>
 kubectl get nodes</code></pre>
     <div class="callout tip"><div class="callout-title">Package Manager Equivalents</div>
-    <strong>DNF4:</strong> <code>sudo dnf install -y kubeadm-'1.37.x-*' --disableexcludes=kubernetes</code><br>
-    <strong>DNF5:</strong> <code>sudo dnf install -y kubeadm-'1.37.x-*' --setopt=disable_excludes=kubernetes</code><br>
+    <strong>DNF4:</strong> <code>sudo dnf install -y kubeadm-'1.35.x-*' --disableexcludes=kubernetes</code><br>
+    <strong>DNF5:</strong> <code>sudo dnf install -y kubeadm-'1.35.x-*' --setopt=disable_excludes=kubernetes</code><br>
     <strong>Hold on RPM systems:</strong> <code>sudo yum versionlock kubeadm kubelet kubectl</code>. Release it with <code>sudo yum versionlock delete kubeadm kubelet kubectl</code>.</div>
 
     <h3>8.4 Upgrade every other control plane node</h3>
     <p>Two things change on the second and later control plane nodes. You skip <code>kubeadm upgrade plan</code>. You run <code>kubeadm upgrade node</code> instead of <code>kubeadm upgrade apply</code>. Everything else matches.</p>
     <pre><span class="lang">bash</span><code><span class="c"># On the target node — upgrade kubeadm first</span>
 sudo apt-mark unhold kubeadm &amp;&amp; \
-sudo apt-get update &amp;&amp; sudo apt-get install -y kubeadm='1.37.x-*' &amp;&amp; \
+sudo apt-get update &amp;&amp; sudo apt-get install -y kubeadm='1.35.x-*' &amp;&amp; \
 sudo apt-mark hold kubeadm
 
 <span class="c"># Upgrade this control plane node. No version argument.</span>
@@ -1219,7 +1219,7 @@ sudo kubeadm upgrade node
 <span class="c"># Drain, then upgrade kubelet and kubectl</span>
 kubectl drain &lt;node-to-drain&gt; --ignore-daemonsets --delete-emptydir-data
 sudo apt-mark unhold kubelet kubectl &amp;&amp; \
-sudo apt-get update &amp;&amp; sudo apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*' &amp;&amp; \
+sudo apt-get update &amp;&amp; sudo apt-get install -y kubelet='1.35.x-*' kubectl='1.35.x-*' &amp;&amp; \
 sudo apt-mark hold kubelet kubectl
 
 sudo systemctl daemon-reload
@@ -1230,7 +1230,7 @@ kubectl uncordon &lt;node-to-drain&gt;</code></pre>
     <p>A worker uses the same six steps as a second control plane node. Do one worker at a time. Wait for the node to report <code>Ready</code> before you start the next one.</p>
     <pre><span class="lang">bash</span><code><span class="c"># 1. On the worker — upgrade kubeadm</span>
 sudo apt-mark unhold kubeadm &amp;&amp; \
-sudo apt-get update &amp;&amp; sudo apt-get install -y kubeadm='1.37.x-*' &amp;&amp; \
+sudo apt-get update &amp;&amp; sudo apt-get install -y kubeadm='1.35.x-*' &amp;&amp; \
 sudo apt-mark hold kubeadm
 
 <span class="c"># 2. Update the local kubelet configuration</span>
@@ -1241,7 +1241,7 @@ kubectl drain &lt;node-to-drain&gt; --ignore-daemonsets --delete-emptydir-data
 
 <span class="c"># 4. Upgrade kubelet and kubectl on the worker</span>
 sudo apt-mark unhold kubelet kubectl &amp;&amp; \
-sudo apt-get update &amp;&amp; sudo apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*' &amp;&amp; \
+sudo apt-get update &amp;&amp; sudo apt-get install -y kubelet='1.35.x-*' kubectl='1.35.x-*' &amp;&amp; \
 sudo apt-mark hold kubelet kubectl
 
 <span class="c"># 5. Restart the kubelet</span>
@@ -1878,28 +1878,28 @@ ETCDCTL_API=3 etcdctl snapshot save /opt/backup/etcd.db \
     <p><strong>Verify:</strong> <code>etcdctl snapshot status /opt/backup/etcd.db --write-out=table</code> prints a non-zero size and a revision.</p>
     </div></details>
 
-    <details class="pcase"><summary>Upgrade the control plane node from 1.36 to 1.37 <span class="tag tr">~15 min</span></summary>
+    <details class="pcase"><summary>Upgrade the control plane node from 1.34 to 1.35 <span class="tag tr">~15 min</span></summary>
     <div class="pcase-body">
     <p><strong>Task:</strong> Upgrade kubeadm, the control plane, and the kubelet on <code>controlplane</code> only. Leave the workers alone.</p>
     <pre><code><span class="c"># 1. Point the repo at the new minor version, then read the exact package string</span>
-sudo sed -i 's|/v1.36/|/v1.37/|' /etc/apt/sources.list.d/kubernetes.list
+sudo sed -i 's|/v1.34/|/v1.35/|' /etc/apt/sources.list.d/kubernetes.list
 sudo apt-get update &amp;&amp; sudo apt-cache madison kubeadm
 
 <span class="c"># 2. kubeadm first</span>
-sudo apt-mark unhold kubeadm &amp;&amp; sudo apt-get install -y kubeadm='1.37.x-*' &amp;&amp; sudo apt-mark hold kubeadm
+sudo apt-mark unhold kubeadm &amp;&amp; sudo apt-get install -y kubeadm='1.35.x-*' &amp;&amp; sudo apt-mark hold kubeadm
 sudo kubeadm upgrade plan
-sudo kubeadm upgrade apply v1.37.x
+sudo kubeadm upgrade apply v1.35.x
 
 <span class="c"># 3. Drain AFTER the apply, before the kubelet</span>
 kubectl drain controlplane --ignore-daemonsets --delete-emptydir-data
 
 <span class="c"># 4. kubelet and kubectl, then restart</span>
 sudo apt-mark unhold kubelet kubectl
-sudo apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*'
+sudo apt-get install -y kubelet='1.35.x-*' kubectl='1.35.x-*'
 sudo apt-mark hold kubelet kubectl
 sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart kubelet
 kubectl uncordon controlplane</code></pre>
-    <p><strong>Verify:</strong> <code>kubectl get nodes</code> shows the control plane at v1.37.x and <code>Ready</code>, with no <code>SchedulingDisabled</code>.</p>
+    <p><strong>Verify:</strong> <code>kubectl get nodes</code> shows the control plane at v1.35.x and <code>Ready</code>, with no <code>SchedulingDisabled</code>.</p>
     </div></details>
 
     <details class="pcase"><summary>Give a ServiceAccount read-only access to pods in one namespace <span class="tag tg">~4 min</span></summary>
@@ -3208,19 +3208,19 @@ kubectl create rolebinding dev-pods --role=pod-reader --user=dev -n app</code></
 kubectl auth can-i delete pods --as=dev -n app   # no</code></pre>
     </div></details>
 
-    <details class="pcase"><summary>Upgrade the control plane node from 1.36 to 1.37 <span class="tag tb">~10 min</span></summary>
+    <details class="pcase"><summary>Upgrade the control plane node from 1.34 to 1.35 <span class="tag tb">~10 min</span></summary>
     <div class="pcase-body">
     <p><strong>Task:</strong> Upgrade kubeadm, apply the upgrade, then upgrade the kubelet on the control plane.</p>
-    <pre><code># point the repo at v1.37 first, then:
+    <pre><code># point the repo at v1.35 first, then:
 sudo apt-get update &amp;&amp; sudo apt-cache madison kubeadm
-sudo apt-mark unhold kubeadm &amp;&amp; sudo apt-get install -y kubeadm='1.37.x-*' &amp;&amp; sudo apt-mark hold kubeadm
+sudo apt-mark unhold kubeadm &amp;&amp; sudo apt-get install -y kubeadm='1.35.x-*' &amp;&amp; sudo apt-mark hold kubeadm
 sudo kubeadm upgrade plan
-sudo kubeadm upgrade apply v1.37.x
+sudo kubeadm upgrade apply v1.35.x
 kubectl drain controlplane --ignore-daemonsets --delete-emptydir-data
-sudo apt-mark unhold kubelet kubectl &amp;&amp; sudo apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*' &amp;&amp; sudo apt-mark hold kubelet kubectl
+sudo apt-mark unhold kubelet kubectl &amp;&amp; sudo apt-get install -y kubelet='1.35.x-*' kubectl='1.35.x-*' &amp;&amp; sudo apt-mark hold kubelet kubectl
 sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart kubelet
 kubectl uncordon controlplane</code></pre>
-    <p><strong>Verify:</strong> <code>kubectl get nodes</code> shows the control plane at v1.37.x and Ready.</p>
+    <p><strong>Verify:</strong> <code>kubectl get nodes</code> shows the control plane at v1.35.x and Ready.</p>
     </div></details>
 
     <details class="pcase"><summary>Find and install the CRDs a Gateway needs <span class="tag tb">~3 min</span></summary>

@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: m02-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: m02-app }
+  template:
+    metadata:
+      labels: { app: m02-app }
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+        ports:
+        - containerPort: 80
+        readinessProbe:
+          httpGet: { path: /, port: 8080 }
+          periodSeconds: 5
+      - name: helper
+        image: busybox
+        command: ["sh", "-c", "echo helper up; sleeep 3600"]
