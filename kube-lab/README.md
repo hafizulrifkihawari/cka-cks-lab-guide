@@ -54,6 +54,32 @@ bash kube-lab/lab.sh down            # delete the VMs (asks first)
 
 A snapshot stops the VMs for a short time, because multipass needs stopped VMs.
 
+## Exam simulator
+
+One scenario per exam review question: 23 for CKA (LFS258 appendix A.3 and
+A.2) and 14 for CKS (LFS260 exercise 9.2). Each question sets up its own
+broken or empty state, checks your answer, and has a reference solution.
+
+```bash
+bash kube-lab/lab.sh sim list              # every question, with domain and time
+bash kube-lab/lab.sh sim start cka-07      # set up the question and print the task
+bash kube-lab/lab.sh sim start cka-22 --fresh   # restore 'clean' first, then set up
+bash kube-lab/lab.sh sim check             # check the question you started last
+bash kube-lab/lab.sh sim solution          # print the reference solution
+```
+
+CKA questions run on the `cka` profile and CKS questions on the `cks` profile.
+Open `exam-sim.html` (or `./start.sh exam-sim.html`) for the same questions in
+the browser, with a random exam set and a 2-hour clock.
+
+Each question is a folder in `sims/<set>/<NN>-<slug>/`: `task.txt`,
+`setup.sh`, `setup-workers.sh` (optional), `check.sh` and `solution.sh`.
+After you change a question, rebuild the page data:
+
+```bash
+python3 kube-lab/sims/gen-data.py
+```
+
 ## Use the terminal in the browser
 
 ```bash

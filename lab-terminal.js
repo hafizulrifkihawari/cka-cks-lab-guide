@@ -11,7 +11,8 @@
   var TTYD = 'http://127.0.0.1:7681/';
   var TARGETS = {
     cka: ['cp', 'w1', 'host'],
-    cks: ['single', 'cks-cp', 'cks-w1', 'host']
+    cks: ['single', 'cks-cp', 'cks-w1', 'host'],
+    sim: ['cp', 'w1', 'cks-cp', 'cks-w1', 'host']
   };
 
   var CFG = null, SKEY = '', state = null;
@@ -82,7 +83,7 @@
       '<p>Start the guides with the terminal from the repo folder:</p>' +
       '<pre><code>brew install ttyd   # once\n./start.sh</code></pre>' +
       '<p>Then build the cluster in the <em>host</em> tab, or in your own terminal:</p>' +
-      '<pre><code>bash kube-lab/lab.sh up ' + (CFG.guide === 'cks' ? 'single' : 'cka') +
+      '<pre><code>bash kube-lab/lab.sh up ' + (CFG.guide === 'cks' ? 'single' : CFG.guide === 'sim' ? 'cka   # or: up cks' : 'cka') +
       '</code></pre>';
     var retry = el('button', 'lt-btn lt-retry', 'Try again');
     retry.onclick = function () { online = null; open(); };

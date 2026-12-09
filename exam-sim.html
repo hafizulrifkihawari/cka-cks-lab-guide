@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exam Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('ckx-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+:root {
+  --bg: #f8fafc; --white: #ffffff; --code-bg: #0d1117;
+  --border: #e2e8f0; --text: #1e293b; --muted: #64748b;
+  --blue: #3b82f6; --green: #22c55e; --yellow: #f59e0b; --red: #ef4444; --purple: #a855f7;
+  --code-inline-bg: #f1f5f9;
+  --tag-b-bg: #dbeafe; --tag-b-text: #1d4ed8;
+  --tag-g-bg: #dcfce7; --tag-g-text: #15803d;
+  --tag-p-bg: #f3e8ff; --tag-p-text: #6b21a8;
+  --cal-warn-bg: #fffbeb; --cal-warn-text: #78350f;
+}
+:root[data-theme="dark"] {
+  --bg: #0b1220; --white: #111827;
+  --border: #253045; --text: #e2e8f0; --muted: #94a3b8;
+  --code-inline-bg: rgba(255,255,255,.08);
+  --tag-b-bg: rgba(59,130,246,.18); --tag-b-text: #93c5fd;
+  --tag-g-bg: rgba(34,197,94,.18); --tag-g-text: #86efac;
+  --tag-p-bg: rgba(168,85,247,.18); --tag-p-text: #d8b4fe;
+  --cal-warn-bg: rgba(245,158,11,.12); --cal-warn-text: #fcd34d;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Lexend', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+a { color: var(--blue); }
+code { font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace; font-size: .88em; background: var(--code-inline-bg); padding: 1px 5px; border-radius: 4px; }
+
+.top { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--border); }
+.top-in { max-width: 960px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { font-weight: 800; font-size: 17px; letter-spacing: -.3px; margin-right: auto; }
+.brand span { color: var(--muted); font-weight: 500; font-size: 13px; margin-left: 6px; }
+.links a { font-size: 13px; margin-left: 12px; text-decoration: none; }
+.theme-toggle { border: 1px solid var(--border); background: var(--white); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; font-size: 15px; }
+
+.bar { max-width: 960px; margin: 0 auto; padding: 10px 16px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--white); color: var(--text); padding: 6px 14px; font: 600 13px/1.4 inherit; font-family: inherit; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button.on { background: var(--blue); color: #fff; }
+select, .btn { border: 1px solid var(--border); background: var(--white); color: var(--text); border-radius: 8px; padding: 6px 10px; font: 13px/1.4 inherit; font-family: inherit; cursor: pointer; }
+.btn:hover { border-color: var(--blue); }
+.timer { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; white-space: nowrap; }
+.clock { font: 700 20px/1 ui-monospace, Menlo, monospace; min-width: 96px; text-align: right; }
+.clock.low { color: var(--red); }
+.score { font-size: 13px; color: var(--muted); }
+
+main { max-width: 960px; margin: 0 auto; padding: 8px 16px 120px; }
+.intro { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin: 12px 0 18px; font-size: 14px; }
+.intro h1 { font-size: 22px; margin-bottom: 6px; letter-spacing: -.3px; }
+.intro ol { margin: 8px 0 0 20px; }
+.intro li { margin: 3px 0; }
+.note { background: var(--cal-warn-bg); color: var(--cal-warn-text); border-radius: 8px; padding: 8px 12px; margin-top: 10px; font-size: 13px; }
+
+.q { scroll-margin-top: 130px; background: var(--white); border: 1px solid var(--border); border-left: 4px solid var(--purple); border-radius: 10px; margin: 14px 0; overflow: hidden; }
+.q.done { border-left-color: var(--green); }
+.q-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; }
+.q-head input { width: 17px; height: 17px; accent-color: var(--green); cursor: pointer; flex: none; }
+.q-id { font: 700 12px/1 ui-monospace, Menlo, monospace; color: var(--muted); flex: none; }
+.q-title { font-weight: 600; font-size: 15px; flex: 1; min-width: 0; }
+.chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.chip.d { background: var(--tag-b-bg); color: var(--tag-b-text); }
+.chip.m { background: var(--tag-p-bg); color: var(--tag-p-text); }
+.q-body { display: none; padding: 0 16px 14px 43px; }
+.q.open .q-body { display: block; }
+.task { white-space: pre-wrap; font-size: 14px; margin-bottom: 10px; }
+.src { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.cmd { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.cmd-label { font-size: 12px; font-weight: 600; color: var(--muted); width: 52px; flex: none; }
+.cmd pre { flex: 1; min-width: 0; margin: 0; background: var(--code-bg); color: #e2e8f0; border-radius: 8px; padding: 8px 12px; overflow-x: auto; font: 12.5px/1.5 'SF Mono', Menlo, monospace; }
+.copy { flex: none; }
+details.sol { margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; overflow: hidden; }
+details.sol summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+details.sol pre { margin: 8px 0 4px; background: var(--code-bg); color: #e2e8f0; border-radius: 8px; padding: 10px 12px; overflow-x: auto; font: 12.5px/1.6 'SF Mono', Menlo, monospace; }
+.fresh { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; margin-left: 60px; }
+.empty { color: var(--muted); padding: 30px 0; text-align: center; }
+
+@media (max-width: 640px) {
+  .top { position: static; }
+  .q-head { flex-wrap: wrap; }
+  .q-title { flex-basis: calc(100% - 80px); }
+  .q { scroll-margin-top: 8px; }
+  .q-body { padding-left: 16px; }
+  .cmd-label { width: auto; }
+  .fresh { margin-left: 0; }
+  .timer { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">Exam Simulator<span>CKA · CKS</span></div>
+    <nav class="links">
+      <a href="cka-lab-tutorial.html">CKA Lab</a>
+      <a href="cka-study-guide.html">CKA Handbook</a>
+      <a href="cks-study-guide.html">CKS Handbook</a>
+    </nav>
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">🌙</button>
+  </div>
+  <div class="bar">
+    <div class="seg" id="set-seg"></div>
+    <select id="domain-filter" aria-label="Filter by domain"></select>
+    <button class="btn" id="exam-btn" title="Pick a random set and start the clock">🎲 Exam set</button>
+    <button class="btn" id="all-btn">Show all</button>
+    <span class="score" id="score"></span>
+    <span class="timer">
+      <span class="clock" id="clock">2:00:00</span>
+      <button class="btn" id="clock-btn">Start</button>
+      <button class="btn" id="clock-reset" title="Reset the clock">↺</button>
+    </span>
+  </div>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>Practise each exam question on a real cluster</h1>
+    <p>Each question has a setup script that prepares the scenario on your VMs, an automatic check, and a reference solution. The questions follow the exam review sections of the LFS258 (CKA) and LFS260 (CKS) lab books, with new scenarios.</p>
+    <ol>
+      <li>Build the cluster once: <code>bash kube-lab/lab.sh up cka</code> (or <code>up cks</code>). Run <code>./start.sh</code> to get the terminal in this page.</li>
+      <li>Copy the <strong>Start</strong> command. It sets up the question and prints the task.</li>
+      <li>Solve it on the control plane: <code>bash kube-lab/lab.sh shell</code>, or the <code>cp</code> / <code>cks-cp</code> tab.</li>
+      <li>Copy the <strong>Check</strong> command. Tick the question when every check passes.</li>
+    </ol>
+    <div class="note">Some questions break the cluster on purpose (a stopped scheduler, a broken API server). Tick <em>fresh</em> to restore the <code>clean</code> snapshot before the setup. It takes about a minute.</div>
+  </section>
+  <div id="list"></div>
+</main>
+
+<script src="sims-data.js"></script>
+<script src="theme-toggle.js"></script>
+<script src="lab-terminal.js"></script>
+<script>
+(function () {
+  'use strict';
+  var DATA = window.SIM_DATA || { sets: [] };
+  var KEY = 'sim-state';
+  var EXAM_SIZE = { cka: 15, cks: 12 };
+  var TOTAL_MS = 2 * 3600 * 1000;
+  var state = load();
+  var tick = null;
+
+  function load() {
+    var s = { set: 'cka', domain: '', done: {}, exam: null, clock: { left: TOTAL_MS }, fresh: {} };
+    try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
+    return s;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { } }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function currentSet() {
+    return DATA.sets.filter(function (s) { return s.id === state.set; })[0] || DATA.sets[0];
+  }
+
+  function visibleQuestions() {
+    var set = currentSet();
+    var qs = set.questions;
+    if (state.exam && state.exam.set === set.id) {
+      qs = state.exam.ids.map(function (id) { return qs.filter(function (q) { return q.id === id; })[0]; })
+        .filter(Boolean);
+    }
+    if (state.domain) qs = qs.filter(function (q) { return q.domain === state.domain; });
+    return qs;
+  }
+
+  /* ------------------------------------------------------------ toolbar */
+
+  function renderToolbar() {
+    var seg = document.getElementById('set-seg');
+    seg.innerHTML = '';
+    DATA.sets.forEach(function (s) {
+      var b = el('button', s.id === state.set ? 'on' : '', s.id.toUpperCase() + ' · ' + s.questions.length);
+      b.title = s.title;
+      b.onclick = function () { state.set = s.id; state.domain = ''; save(); render(); };
+      seg.appendChild(b);
+    });
+    var sel = document.getElementById('domain-filter');
+    sel.innerHTML = '';
+    var domains = [];
+    currentSet().questions.forEach(function (q) { if (domains.indexOf(q.domain) < 0) domains.push(q.domain); });
+    sel.appendChild(new Option('All domains', ''));
+    domains.forEach(function (d) { sel.appendChild(new Option(d, d)); });
+    sel.value = state.domain;
+    var inExam = state.exam && state.exam.set === state.set;
+    document.getElementById('all-btn').style.display = inExam ? '' : 'none';
+    var set = currentSet(), done = set.questions.filter(function (q) { return state.done[q.id]; }).length;
+    document.getElementById('score').textContent = done + '/' + set.questions.length + ' done' +
+      (inExam ? ' · exam set of ' + state.exam.ids.length : '');
+  }
+
+  /* ---------------------------------------------------------- questions */
+
+  function cmdRow(label, text) {
+    var row = el('div', 'cmd');
+    row.appendChild(el('span', 'cmd-label', label));
+    var pre = el('pre', '', text);
+    row.appendChild(pre);
+    var b = el('button', 'btn copy', 'Copy');
+    b.onclick = function (e) {
+      e.stopPropagation();
+      copy(pre.textContent).then(function () {
+        b.textContent = '✓ Copied';
+        setTimeout(function () { b.textContent = 'Copy'; }, 1600);
+      });
+    };
+    row.appendChild(b);
+    return row;
+  }
+
+  function renderQuestion(q, openIds) {
+    var card = el('article', 'q' + (state.done[q.id] ? ' done' : '') + (openIds[q.id] ? ' open' : ''));
+    card.id = q.id;
+    var head = el('div', 'q-head');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!state.done[q.id];
+    cb.title = 'Mark as done';
+    cb.onclick = function (e) { e.stopPropagation(); };
+    cb.onchange = function () {
+      if (cb.checked) state.done[q.id] = 1; else delete state.done[q.id];
+      card.classList.toggle('done', cb.checked);
+      save();
+      renderToolbar();
+    };
+    head.appendChild(cb);
+    head.appendChild(el('span', 'q-id', q.id));
+    head.appendChild(el('span', 'q-title', q.title));
+    head.appendChild(el('span', 'chip d', q.domain));
+    head.appendChild(el('span', 'chip m', '~' + q.minutes + ' min'));
+    head.onclick = function () { card.classList.toggle('open'); };
+    card.appendChild(head);
+
+    var body = el('div', 'q-body');
+    // Task files wrap long lines with an indent; join them so the text reflows.
+    body.appendChild(el('div', 'task', q.body.replace(/\n {2,}/g, ' ')));
+    body.appendChild(el('div', 'src', 'Based on ' + q.source + ' · cluster profile: ' + q.id.slice(0, 3)));
+    var fresh = !!state.fresh[q.id];
+    var start = cmdRow('Start', startCmd(q.id, fresh));
+    body.appendChild(start);
+    var fl = el('label', 'fresh');
+    var fcb = document.createElement('input');
+    fcb.type = 'checkbox';
+    fcb.checked = fresh;
+    fcb.onchange = function () {
+      if (fcb.checked) state.fresh[q.id] = 1; else delete state.fresh[q.id];
+      save();
+      start.querySelector('pre').textContent = startCmd(q.id, fcb.checked);
+    };
+    fl.appendChild(fcb);
+    fl.appendChild(document.createTextNode('fresh: restore the clean snapshot first'));
+    body.appendChild(fl);
+    body.appendChild(cmdRow('Check', 'bash kube-lab/lab.sh sim check ' + q.id));
+    var sol = el('details', 'sol');
+    sol.appendChild(el('summary', '', 'Reference solution'));
+    sol.appendChild(el('pre', '', q.solution));
+    body.appendChild(sol);
+    card.appendChild(body);
+    return card;
+  }
+
+  function startCmd(id, fresh) { return 'bash kube-lab/lab.sh sim start ' + id + (fresh ? ' --fresh' : ''); }
+
+  function render() {
+    renderToolbar();
+    var list = document.getElementById('list');
+    var openIds = {};
+    list.querySelectorAll('.q.open').forEach(function (c) { openIds[c.id] = 1; });
+    list.innerHTML = '';
+    var qs = visibleQuestions();
+    if (!qs.length) list.appendChild(el('div', 'empty', 'No questions match this filter.'));
+    qs.forEach(function (q) { list.appendChild(renderQuestion(q, openIds)); });
+  }
+
+  /* -------------------------------------------------------------- exam set */
+
+  function pickExam() {
+    var set = currentSet();
+    var ids = set.questions.map(function (q) { return q.id; });
+    for (var i = ids.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = ids[i]; ids[i] = ids[j]; ids[j] = t;
+    }
+    state.exam = { set: set.id, ids: ids.slice(0, EXAM_SIZE[set.id] || 15) };
+    state.domain = '';
+    state.clock = { left: TOTAL_MS };
+    save();
+    clock('start');
+    render();
+  }
+
+  /* ----------------------------------------------------------------- clock */
+
+  function left() { return state.clock.end ? Math.max(0, state.clock.end - Date.now()) : state.clock.left; }
+
+  function paint() {
+    var ms = left(), t = Math.round(ms / 1000);
+    var c = document.getElementById('clock');
+    c.textContent = Math.floor(t / 3600) + ':' + String(Math.floor(t % 3600 / 60)).padStart(2, '0') +
+      ':' + String(t % 60).padStart(2, '0');
+    c.classList.toggle('low', ms < 15 * 60 * 1000);
+    document.getElementById('clock-btn').textContent = state.clock.end ? 'Pause' : 'Start';
+    if (state.clock.end && ms === 0) { clearInterval(tick); tick = null; }
+  }
+
+  function clock(action) {
+    if (action === 'start' && !state.clock.end) state.clock = { end: Date.now() + state.clock.left };
+    if (action === 'pause' && state.clock.end) state.clock = { left: left() };
+    if (action === 'reset') state.clock = { left: TOTAL_MS };
+    save();
+    clearInterval(tick); tick = null;
+    if (state.clock.end) tick = setInterval(paint, 1000);
+    paint();
+  }
+
+  /* ------------------------------------------------------------------ copy */
+
+  function copy(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(function () { legacyCopy(text); });
+    }
+    legacyCopy(text);
+    return Promise.resolve();
+  }
+
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) { }
+    ta.remove();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var m = /^#(cka|cks)-\d\d$/.exec(location.hash);
+    if (m && m[1] !== state.set) { state.set = m[1]; state.domain = ''; state.exam = null; }
+    document.getElementById('domain-filter').onchange = function (e) { state.domain = e.target.value; save(); render(); };
+    document.getElementById('exam-btn').onclick = pickExam;
+    document.getElementById('all-btn').onclick = function () { state.exam = null; save(); render(); };
+    document.getElementById('clock-btn').onclick = function () { clock(state.clock.end ? 'pause' : 'start'); };
+    document.getElementById('clock-reset').onclick = function () { clock('reset'); };
+    render();
+    clock('init');
+    if (location.hash) {
+      var card = document.getElementById(location.hash.slice(1));
+      if (card) { card.classList.add('open'); card.scrollIntoView(); }
+    }
+    initLabTerminal({ guide: 'sim' });
+  });
+})();
+</script>
+</body>
+</html>
