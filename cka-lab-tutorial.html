@@ -1523,7 +1523,7 @@ sudo apt-mark hold kubelet kubeadm kubectl</code></pre>
     </ul></div>
 
     <h3>V3 · Initialize the control plane (on cp)</h3>
-    <pre><span class="lang">bash</span><code>sudo kubeadm init --pod-network-cidr=192.168.0.0/16 --apiserver-advertise-address=$CP_IP
+    <pre><span class="lang">bash</span><code>sudo kubeadm init --pod-network-cidr=10.244.0.0/16 --apiserver-advertise-address=$CP_IP
 
 <span class="c"># Set up kubectl for your user</span>
 mkdir -p $HOME/.kube
@@ -1531,14 +1531,18 @@ sudo cp /etc/kubernetes/admin.conf $HOME/.kube/config
 sudo chown $(id -u):$(id -g) $HOME/.kube/config
 
 <span class="c"># Install Calico so nodes go Ready</span>
-kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.32.1/manifests/calico.yaml
+<span class="c"># Set Calico's pool to the same range (its default 192.168.0.0/16 overlaps the VM network)</span>
+curl -fsSL https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifests/calico.yaml \
+  | sed -e 's|# - name: CALICO_IPV4POOL_CIDR|- name: CALICO_IPV4POOL_CIDR|' \
+        -e 's|#   value: "192.168.0.0/16"|  value: "10.244.0.0/16"|' \
+  | kubectl apply -f -
 
 <span class="c"># Copy the printed "kubeadm join ..." command for the next step</span></code></pre>
 
     <div class="callout concept"><div class="callout-title">Why each part of init</div>
     <ul>
       <li><strong>kubeadm init</strong> — bootstraps the control plane: generates certs and starts etcd, the API server, scheduler, and controller-manager as static pods.</li>
-      <li><strong>--pod-network-cidr=192.168.0.0/16</strong> — sets the pod IP range. It must match Calico's default, or pods get IPs the CNI will not route.</li>
+      <li><strong>--pod-network-cidr=10.244.0.0/16</strong> — sets the pod IP range. Calico's pool must use the same range, so the <code>sed</code> sets it. Do not keep Calico's default <code>192.168.0.0/16</code> here: multipass on macOS puts the VMs on <code>192.168.64.0/24</code>, and an overlapping pod range breaks routing between nodes.</li>
       <li><strong>--apiserver-advertise-address=$CP_IP</strong> — pins the API server to the VM's real IP, so workers can reach it.</li>
       <li><strong>copy admin.conf to ~/.kube/config</strong> — this file is your cluster-admin credential. kubectl reads it to reach the API server.</li>
       <li><strong>Calico</strong> — a fresh cluster has no pod network, so nodes stay <code>NotReady</code>. Calico assigns pod IPs and enforces NetworkPolicy. Nodes flip to <code>Ready</code> soon after.</li>

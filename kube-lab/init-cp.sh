@@ -7,6 +7,7 @@ set -euo pipefail
 CALICO=v3.33.1
 METRICS=v0.9.1
 LOCAL_PATH=v0.0.38
+POD_CIDR=10.244.0.0/16
 
 CP_IP="${1:-}"
 if [ -z "$CP_IP" ]; then
@@ -20,7 +21,9 @@ if [ -f /etc/kubernetes/admin.conf ]; then
   echo "==> kubeadm init already ran on this node, skipping it"
 else
   echo "==> kubeadm init (advertise $CP_IP)"
-  kubeadm init --pod-network-cidr=192.168.0.0/16 \
+  # 10.244.0.0/16, not Calico's default 192.168.0.0/16: multipass on macOS puts the VMs
+  # on 192.168.64.0/24, and an overlapping pod range breaks routing.
+  kubeadm init --pod-network-cidr="$POD_CIDR" \
     --apiserver-advertise-address="$CP_IP" \
     --control-plane-endpoint="$CP_IP:6443"
 fi
@@ -45,8 +48,10 @@ fi
 export KUBECONFIG=/etc/kubernetes/admin.conf
 
 echo "==> Install Calico CNI $CALICO"
-kubectl apply -f \
-  "https://raw.githubusercontent.com/projectcalico/calico/$CALICO/manifests/calico.yaml"
+curl -fsSL "https://raw.githubusercontent.com/projectcalico/calico/$CALICO/manifests/calico.yaml" \
+  | sed -e 's|# - name: CALICO_IPV4POOL_CIDR|- name: CALICO_IPV4POOL_CIDR|' \
+        -e "s|#   value: \"192.168.0.0/16\"|  value: \"$POD_CIDR\"|" \
+  | kubectl apply -f -
 
 echo "==> Install metrics-server $METRICS (kubelet certs are self-signed in this lab)"
 kubectl apply -f \
