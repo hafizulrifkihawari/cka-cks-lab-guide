@@ -1,71 +1,92 @@
-# kube-lab — kubeadm on multipass (CKA)
+# kube-lab — kubeadm clusters on multipass
 
-A real 2-node cluster (1 control plane + 1 worker) built with `kubeadm` inside
-multipass VMs. This matches the CKA exam far better than KinD, because you touch
-the node OS — etcd, upgrades, and static pods behave like the real exam.
+Real clusters built with `kubeadm` inside multipass VMs. You touch the node OS,
+so etcd, upgrades, kubelet and static pods behave like the real exam.
 
-- Kubernetes: v1.33
-- CNI: Calico v3.32.1
-- Base image: Ubuntu 22.04, arm64
-- Each VM: 2 vCPU, 2 GB RAM, 12 GB disk (~4 GB RAM total)
+| Profile | VMs | Kubernetes | Use |
+|---|---|---|---|
+| `cka` | `cp` (4 GB) + `w1` (2 GB) | 1.34.2 (Lab H upgrades to 1.35) | CKA labs |
+| `cks` | `cks-cp` (4 GB) + `cks-w1` (2 GB) | 1.35.2 | CKS labs |
+| `single` | `single` (4 GB), untainted | 1.35.2 | CKS tool labs (Trivy, gVisor) |
 
-## Prerequisite: start the multipass daemon
+All profiles use Ubuntu 24.04, containerd, Calico v3.33.1, metrics-server
+v0.9.1, and local-path as the default StorageClass. Each VM has 2 vCPU and a
+20 GB disk. Run one profile at a time: `cka` needs about 6 GB of free RAM.
 
-The daemon is not running yet. Start it, then confirm:
+## Before you start
+
+Start the multipass daemon, then confirm it answers:
 
 ```bash
 sudo launchctl kickstart -k system/com.canonical.multipassd
-multipass list      # should print a header, no socket error
+multipass list      # prints a header, no socket error
 ```
 
-## Steps
-
-### 1. Launch and prepare both nodes (host)
+For the in-page terminal, install ttyd once:
 
 ```bash
-bash launch.sh
+brew install ttyd
 ```
 
-This runs tutorial steps V1 (launch cp + w1) and V2 (swap off, kernel modules,
-sysctl, containerd, install kubelet/kubeadm/kubectl on both).
-
-### 2. Initialize the control plane (cp)
-
-Use the `control plane IP` that `launch.sh` printed:
+## Build the cluster
 
 ```bash
-CP_IP=$(multipass info cp | awk '/IPv4/{print $2}')
-multipass transfer init-cp.sh cp:/tmp/init-cp.sh
-multipass exec cp -- sudo bash /tmp/init-cp.sh "$CP_IP"
+bash kube-lab/lab.sh up cka
 ```
 
-This runs `kubeadm init`, sets up kubeconfig, installs Calico, and prints the
-`kubeadm join ...` command.
+This one command launches the VMs, prepares every node, runs `kubeadm init`,
+installs the add-ons, joins the worker, and takes a snapshot named `clean`.
+Run it again at any time. It skips the steps that are already done.
 
-### 3. Join the worker (w1)
-
-Copy the printed join command and run it on w1:
+## Daily use
 
 ```bash
-multipass shell w1
-# paste: sudo kubeadm join <CP_IP>:6443 --token <token> --discovery-token-ca-cert-hash sha256:<hash>
+bash kube-lab/lab.sh status          # VMs and nodes
+bash kube-lab/lab.sh shell           # shell on the control plane (shell w1 for the worker)
+bash kube-lab/lab.sh check cluster   # PASS/FAIL checks for a lab (A5, D4, H, J1 ...)
+bash kube-lab/lab.sh check A5 --local  # the same check against KinD, with your own kubectl
+bash kube-lab/lab.sh check mock      # every Lab M task, then one score
+bash kube-lab/lab.sh restore         # go back to the 'clean' snapshot (about a minute)
+bash kube-lab/lab.sh snapshot before-h   # save your own point
+bash kube-lab/lab.sh restore before-h
+bash kube-lab/lab.sh down            # delete the VMs (asks first)
 ```
 
-Lost the command? Regenerate it on cp:
+A snapshot stops the VMs for a short time, because multipass needs stopped VMs.
+
+## Use the terminal in the browser
 
 ```bash
-multipass exec cp -- sudo kubeadm token create --print-join-command
+./start.sh
 ```
 
-## Verify
+This serves the guides on `http://127.0.0.1:8000` and the terminal on
+`http://127.0.0.1:7681`. Both listen on localhost only. In a lab page, click
+**⌨ Terminal** or press `Ctrl+``. The tabs open a shell on each VM. The `host`
+tab accepts `lab.sh` commands only (`up`, `status`, `restore`, `check` ...).
+
+A full VM cannot run inside the browser: browser emulators have no 64-bit
+kernel with cgroups, so containerd and kubelet cannot start. The VMs stay on
+the Mac, and the browser shows their terminal.
+
+## Files
+
+| File | Runs on | Job |
+|---|---|---|
+| `lab.sh` | Mac | the commands above |
+| `prep-node.sh` | each VM | swap off, kernel modules, sysctl, containerd, kubeadm |
+| `init-cp.sh` | control plane | `kubeadm init`, kubeconfig, Calico, metrics-server, local-path |
+| `term.sh` | Mac (ttyd) | checks the tab target, opens the shell |
+| `checks/*.sh` | control plane | lab checks; `checks/lib.sh` has the helpers |
+| `assets/` | copied to `~/lab` on the control plane | lab manifests |
+| `kind-config.yaml` | Mac | the KinD cluster for Labs A–F |
+
+## Exam practice: build it by hand
+
+`lab.sh up` hides the kubeadm steps. To practise them, launch empty VMs and
+follow tutorial steps V1–V4 instead:
 
 ```bash
-multipass exec cp -- kubectl get nodes
-# cp and w1 both Ready after ~1 minute
-```
-
-## Reset
-
-```bash
-multipass delete cp w1 && multipass purge
+multipass launch --name cp --cpus 2 --memory 4G --disk 20G 24.04
+multipass launch --name w1 --cpus 2 --memory 2G --disk 20G 24.04
 ```

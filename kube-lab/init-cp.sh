@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Initialize the control plane. Run INSIDE the cp VM as root.
 # Usage: sudo bash init-cp.sh <CP_IP>
-# Matches CKA lab tutorial step V3. Calico v3.32.1.
+# lab.sh runs this. Calico v3.33.1, metrics-server v0.9.1, local-path v0.0.38.
 set -euo pipefail
+
+CALICO=v3.33.1
+METRICS=v0.9.1
+LOCAL_PATH=v0.0.38
 
 CP_IP="${1:-}"
 if [ -z "$CP_IP" ]; then
@@ -10,25 +14,54 @@ if [ -z "$CP_IP" ]; then
   exit 1
 fi
 
-# A second run keeps the cluster from the first one: kubeadm init fails on a node that has one.
+# kubeadm init fails on a node that already has a cluster.
 # To start again, run 'sudo kubeadm reset -f' first.
 if [ -f /etc/kubernetes/admin.conf ]; then
   echo "==> kubeadm init already ran on this node, skipping it"
 else
   echo "==> kubeadm init (advertise $CP_IP)"
-  kubeadm init --pod-network-cidr=192.168.0.0/16 --apiserver-advertise-address="$CP_IP"
+  kubeadm init --pod-network-cidr=192.168.0.0/16 \
+    --apiserver-advertise-address="$CP_IP" \
+    --control-plane-endpoint="$CP_IP:6443"
 fi
 
 echo "==> Configure kubectl for the login user"
-USER_HOME=$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)
+LOGIN="${SUDO_USER:-root}"
+USER_HOME=$(getent passwd "$LOGIN" | cut -d: -f6)
 mkdir -p "$USER_HOME/.kube"
 cp /etc/kubernetes/admin.conf "$USER_HOME/.kube/config"
-chown "$(id -u "${SUDO_USER:-root}")":"$(id -g "${SUDO_USER:-root}")" "$USER_HOME/.kube/config"
+chown -R "$(id -u "$LOGIN")":"$(id -g "$LOGIN")" "$USER_HOME/.kube"
 
-echo "==> Install Calico CNI"
-KUBECONFIG=/etc/kubernetes/admin.conf \
-  kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.32.1/manifests/calico.yaml
+if ! grep -q 'kube-lab shell setup' "$USER_HOME/.bashrc"; then
+  cat <<'EOF' >>"$USER_HOME/.bashrc"
+# kube-lab shell setup (same as the exam terminal)
+source <(kubectl completion bash)
+alias k=kubectl
+complete -o default -F __start_kubectl k
+export do="--dry-run=client -o yaml"
+EOF
+fi
 
-echo
-echo "==> Control plane ready. Join command for w1:"
-kubeadm token create --print-join-command
+export KUBECONFIG=/etc/kubernetes/admin.conf
+
+echo "==> Install Calico CNI $CALICO"
+kubectl apply -f \
+  "https://raw.githubusercontent.com/projectcalico/calico/$CALICO/manifests/calico.yaml"
+
+echo "==> Install metrics-server $METRICS (kubelet certs are self-signed in this lab)"
+kubectl apply -f \
+  "https://github.com/kubernetes-sigs/metrics-server/releases/download/$METRICS/components.yaml"
+MS_ARGS=$(kubectl -n kube-system get deployment metrics-server \
+  -o jsonpath='{.spec.template.spec.containers[0].args}')
+if ! grep -q -- '--kubelet-insecure-tls' <<<"$MS_ARGS"; then
+  kubectl -n kube-system patch deployment metrics-server --type=json -p \
+    '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+fi
+
+echo "==> Install local-path StorageClass $LOCAL_PATH and make it the default"
+kubectl apply -f \
+  "https://raw.githubusercontent.com/rancher/local-path-provisioner/$LOCAL_PATH/deploy/local-path-storage.yaml"
+kubectl patch storageclass local-path -p \
+  '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
+
+echo "==> Control plane ready."
