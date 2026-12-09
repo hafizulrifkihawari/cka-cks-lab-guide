@@ -570,10 +570,10 @@ EOF
 kubectl get ds ds-one              <span class="c"># one pod per schedulable node</span>
 
 kubectl set image ds/ds-one web=nginx:1.27
-kubectl get pods -l app=ds-one -o custom-columns=NAME:.metadata.name,IMAGE:.spec.containers[0].image
+kubectl get pods -l app=ds-one -o custom-columns='NAME:.metadata.name,IMAGE:.spec.containers[0].image'
 <span class="c"># All pods still run 1.26. Delete one, and only its replacement gets 1.27.</span>
 kubectl delete pod "$(kubectl get pods -l app=ds-one -o jsonpath='{.items[0].metadata.name}')"
-kubectl get pods -l app=ds-one -o custom-columns=NAME:.metadata.name,IMAGE:.spec.containers[0].image
+kubectl get pods -l app=ds-one -o custom-columns='NAME:.metadata.name,IMAGE:.spec.containers[0].image'
 
 <span class="c"># Switch to RollingUpdate. Now an image change rolls out by itself.</span>
 kubectl patch ds ds-one -p '{"spec":{"updateStrategy":{"type":"RollingUpdate"}}}'
@@ -961,7 +961,7 @@ spec:
   - matches: [ { path: { type: PathPrefix, value: / } } ]
     backendRefs: [ { name: site, port: 80 } ]
 EOF
-kubectl get gateway lab-gw          <span class="c"># PROGRAMMED becomes True</span>
+kubectl get gateway lab-gw          <span class="c"># PROGRAMMED is True only when the Envoy Service has an address</span>
 kubectl describe httproute web | grep -A3 Conditions</code></pre>
     <pre><span class="lang">bash</span><code><span class="c"># Reach the Gateway through its Envoy Service</span>
 SVC=$(kubectl -n envoy-gateway-system get svc \
@@ -974,7 +974,7 @@ kill %1</code></pre>
     <div class="callout concept"><div class="callout-title">Three Roles, Three Objects</div>
     The platform team owns the <strong>GatewayClass</strong> (which controller). The cluster operator owns the <strong>Gateway</strong> (which ports and hosts). The app team owns the <strong>HTTPRoute</strong> (which path goes to which Service). Ingress packs all three into one object.</div>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    <code>Host: site.lab</code> returns the nginx title. <code>Host: other.lab</code> returns <code>404</code>, because no HTTPRoute matches that host.</div>
+    <code>Host: site.lab</code> returns the nginx title. <code>Host: other.lab</code> returns <code>404</code>, because no HTTPRoute matches that host. <code>PROGRAMMED</code> stays <code>False</code> on KinD unless cloud-provider-kind (C6) is running: Envoy Gateway exposes each Gateway with a LoadBalancer Service, and the Gateway counts as programmed only when that Service has an address. Routing through the port-forward works either way.</div>
 
     <h4>Clean up Lab C</h4>
     <pre><span class="lang">bash</span><code>kubectl delete deploy web site --ignore-not-found
@@ -1077,10 +1077,10 @@ EOF
 kubectl -n lab exec config-demo -- sh -c 'echo $APP_COLOR; ls /etc/app; cat /etc/secret/password'</code></pre>
     <pre><span class="lang">bash</span><code><span class="c"># Change the ConfigMap. The file updates; the variable does not.</span>
 kubectl -n lab patch configmap app-config -p '{"data":{"color":"orange"}}'
-sleep 60
+sleep 90             <span class="c"># the kubelet refreshes mounted ConfigMaps about once a minute</span>
 kubectl -n lab exec config-demo -- sh -c 'echo var=$APP_COLOR file=$(cat /etc/app/color)'</code></pre>
     <div class="callout concept"><div class="callout-title">The Point</div>
-    A mounted ConfigMap or Secret updates in the pod after about a minute. An environment variable is read once, when the container starts. A Secret is only base64-encoded, not encrypted. CKS covers encryption at rest.</div>
+    A mounted ConfigMap or Secret updates in the pod within a minute or two. An environment variable is read once, when the container starts. A Secret is only base64-encoded, not encrypted. CKS covers encryption at rest.</div>
     <div class="callout verify"><div class="callout-title">Verify</div>
     The last command prints <code>var=teal file=orange</code>.</div>
 

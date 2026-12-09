@@ -1,4 +1,4 @@
-kubectl -n scan get deploy -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image
+kubectl -n scan get deploy -o custom-columns='NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image'
 for img in nginx:1.19 nginx:1.27-alpine busybox:1.37; do
   printf '%s ' "$img"; trivy image --quiet --severity CRITICAL --format json "$img" \
     | jq '[.Results[]?.Vulnerabilities[]?] | length'
