@@ -225,6 +225,7 @@ details.pcase > summary:hover { background:var(--pcase-hover-bg); }
     <div class="sb-group-title">Practice</div>
     <div class="nav-item" onclick="show('practice')"><span class="nav-icon">🧪</span> Practice Cases</div>
     <div class="nav-item" onclick="show('quiz')"><span class="nav-icon">🎴</span> Self-Quiz</div>
+    <a class="nav-item nav-link" href="cks-lab-tutorial.html#sec-overview" style="text-decoration:none"><span class="nav-icon">🧪</span> Lab Tutorial</a>
     <a class="nav-item nav-link" href="exam-sim.html#cks-01" style="text-decoration:none"><span class="nav-icon">⏱️</span> Exam Simulator</a>
   </div>
   <div class="sb-group">
@@ -1578,6 +1579,7 @@ tail -f /var/log/kubernetes/audit.log</code></pre>
 <script src="ask-claude.js"></script>
 <script src="progress-view.js?v=2"></script>
 <script src="sidebar-tree.js?v=5"></script>
+<script src="link-guides.js"></script>
 <script src="theme-toggle.js"></script>
 <script>
 const GUIDE = 'cks';   // localStorage namespace
@@ -1751,7 +1753,14 @@ function resetTimer() {
   document.getElementById('quiz-timer-btn').textContent = '⏱ Start 2-min timer';
 }
 
-document.addEventListener('DOMContentLoaded', () => { initCmdPalette({ guide: GUIDE, mount: '#cmd-ref-root' }); initProgress(); renderQuiz(); initAskClaude({ guide: GUIDE }); initProgressView({ guide: GUIDE, mount: '#prog-root' }); });
+document.addEventListener('DOMContentLoaded', () => { initCmdPalette({ guide: GUIDE, mount: '#cmd-ref-root' }); initProgress(); renderQuiz(); initAskClaude({ guide: GUIDE }); initProgressView({
+    guide: GUIDE,
+    mount: '#prog-root',
+    // The CKS lab tutorial writes its checkpoints into the same store, under 'lab:'.
+    labs: { prefix: 'lab:', manifestKey: 'cks-lab-manifest', title: 'Hands-On Labs' }
+  });
+  initGuideLinks({ side: 'theory', guide: GUIDE });
+});
 </script>
 </body>
 </html>

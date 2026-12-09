@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CKS Hands-On Lab Tutorial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('ckx-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+:root {
+  --sb: #0f172a; --sb-text: #94a3b8; --sb-active: #3b82f6;
+  --bg: #f8fafc; --white: #ffffff; --code-bg: #0d1117;
+  --border: #e2e8f0; --text: #1e293b; --muted: #64748b;
+  --blue: #3b82f6; --green: #22c55e; --yellow: #f59e0b;
+  --red: #ef4444; --purple: #a855f7;
+  --code-inline-bg: #f1f5f9; --table-head-bg: #f8fafc; --table-hover-bg: #f9fafb;
+  --cal-tip-bg: #f0fdf4; --cal-tip-text: #14532d;
+  --cal-warn-bg: #fffbeb; --cal-warn-text: #78350f;
+  --cal-info-bg: #eff6ff; --cal-info-text: #1e3a8a;
+  --cal-danger-bg: #fef2f2; --cal-danger-text: #7f1d1d;
+  --cal-exam-bg: #fdf4ff; --cal-exam-text: #4a044e;
+  --cal-concept-bg: #eef2ff; --cal-concept-text: #312e81;
+  --cal-verify-bg: #ecfeff; --cal-verify-text: #164e63;
+  --tag-b-bg: #dbeafe; --tag-b-text: #1d4ed8;
+  --tag-g-bg: #dcfce7; --tag-g-text: #15803d;
+  --tag-y-bg: #fef9c3; --tag-y-text: #854d0e;
+  --tag-r-bg: #fee2e2; --tag-r-text: #991b1b;
+  --tag-p-bg: #f3e8ff; --tag-p-text: #6b21a8;
+  --pcase-hover-bg: #faf5ff;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1220; --white: #111827;
+  --border: #253045; --text: #e2e8f0; --muted: #94a3b8;
+  --code-inline-bg: rgba(255,255,255,.08); --table-head-bg: rgba(255,255,255,.03); --table-hover-bg: rgba(255,255,255,.04);
+  --cal-tip-bg: rgba(34,197,94,.12); --cal-tip-text: #86efac;
+  --cal-warn-bg: rgba(245,158,11,.12); --cal-warn-text: #fcd34d;
+  --cal-info-bg: rgba(59,130,246,.14); --cal-info-text: #93c5fd;
+  --cal-danger-bg: rgba(239,68,68,.12); --cal-danger-text: #fca5a5;
+  --cal-exam-bg: rgba(168,85,247,.14); --cal-exam-text: #d8b4fe;
+  --cal-concept-bg: rgba(99,102,241,.14); --cal-concept-text: #a5b4fc;
+  --cal-verify-bg: rgba(6,182,212,.14); --cal-verify-text: #67e8f9;
+  --tag-b-bg: rgba(59,130,246,.18); --tag-b-text: #93c5fd;
+  --tag-g-bg: rgba(34,197,94,.18); --tag-g-text: #86efac;
+  --tag-y-bg: rgba(245,158,11,.18); --tag-y-text: #fcd34d;
+  --tag-r-bg: rgba(239,68,68,.18); --tag-r-text: #fca5a5;
+  --tag-p-bg: rgba(168,85,247,.18); --tag-p-text: #d8b4fe;
+  --pcase-hover-bg: rgba(168,85,247,.10);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'Lexend',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; display:flex; background:var(--bg); color:var(--text); }
+#sidebar { width:280px; height:100vh; background:var(--sb); position:fixed; top:0; left:0; overflow-y:auto; z-index:100; }
+#sidebar::-webkit-scrollbar { width:4px; }
+#sidebar::-webkit-scrollbar-thumb { background:rgba(255,255,255,.1); border-radius:2px; }
+.sb-header { padding:22px 18px 16px; border-bottom:1px solid rgba(255,255,255,.07); }
+.sb-header h1 { color:#fff; font-size:16px; font-weight:800; letter-spacing:-.3px; }
+.sb-header p { color:var(--sb-text); font-size:12px; margin-top:3px; }
+.sb-badges { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+.sbadge { padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600; }
+.sbadge-b { background:rgba(59,130,246,.2); color:#60a5fa; }
+.sbadge-g { background:rgba(34,197,94,.2); color:#4ade80; }
+.sbadge-y { background:rgba(245,158,11,.2); color:#fbbf24; }
+.sb-group { padding:8px 0; }
+.sb-group-title { padding:8px 18px 4px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:rgba(148,163,184,.4); }
+.nav-item { display:flex; align-items:center; gap:10px; padding:9px 18px; cursor:pointer; color:var(--sb-text); font-size:13.5px; border-left:3px solid transparent; transition:all .12s; }
+.nav-item:hover { background:rgba(255,255,255,.04); color:#fff; }
+.nav-item.active { background:rgba(59,130,246,.12); color:#93c5fd; border-left-color:var(--blue); }
+a.nav-item.nav-link { text-decoration:none; }
+a.nav-item.nav-link:hover { text-decoration:none; }
+.nav-icon { width:18px; text-align:center; font-size:13px; }
+.nav-pct { margin-left:auto; font-size:10px; padding:1px 7px; border-radius:99px; background:rgba(255,255,255,.08); color:rgba(255,255,255,.4); }
+.nav-pct.prog { background:rgba(34,197,94,.18); color:#4ade80; }
+.nav-toggle { margin-left:6px; font-size:9px; color:rgba(148,163,184,.5); cursor:pointer; padding:2px 4px; transition:transform .15s; }
+.nav-item.nav-expanded .nav-toggle { transform:rotate(90deg); }
+.nav-subtree { display:none; padding:2px 0 4px; }
+.nav-item.nav-expanded + .nav-subtree { display:block; }
+.nav-subitem { padding:6px 18px 6px 44px; font-size:12px; color:var(--sb-text); cursor:pointer; border-left:3px solid transparent; }
+.nav-subitem:hover { background:rgba(255,255,255,.04); color:#fff; }
+.sb-footer { padding:14px 18px 22px; border-top:1px solid rgba(255,255,255,.07); margin-top:8px; }
+.sb-reset { color:var(--sb-text); font-size:12px; cursor:pointer; }
+.sb-reset:hover { color:#f87171; }
+
+#main { margin-left:280px; flex:1; }
+.topbar { background:var(--white); border-bottom:1px solid var(--border); padding:12px 44px; display:flex; align-items:center; gap:8px; position:sticky; top:0; z-index:50; }
+.theme-toggle { margin-left:auto; width:30px; height:30px; border-radius:8px; border:1px solid var(--border); background:var(--bg); cursor:pointer; font-size:14px; line-height:1; display:flex; align-items:center; justify-content:center; color:var(--text); }
+.theme-toggle:hover { background:var(--border); }
+.topbar-label { font-size:12px; color:var(--muted); }
+.topbar-title { font-size:13px; font-weight:600; color:var(--text); }
+.section { display:none; max-width:880px; margin:0 auto; padding:40px 44px 90px; }
+.section.active { display:block; }
+
+.section h1 { font-size:29px; font-weight:800; color:var(--text); margin-bottom:6px; letter-spacing:-.5px; }
+.lead { font-size:15.5px; color:var(--muted); line-height:1.65; margin-bottom:26px; }
+.section h2 { font-size:20px; font-weight:700; color:var(--text); margin:34px 0 12px; padding-bottom:8px; border-bottom:2px solid var(--border); }
+.h3wrap { display:flex; align-items:center; gap:10px; margin:24px 0 8px; }
+.h3wrap h3 { margin:0; flex:1; }
+.section h3 { font-size:16px; font-weight:600; color:var(--text); }
+.pchk { width:19px; height:19px; flex-shrink:0; cursor:pointer; accent-color:var(--green); }
+.pchk-label { font-size:11px; color:var(--muted); cursor:pointer; user-select:none; white-space:nowrap; }
+.h3wrap.done h3 { color:var(--green); text-decoration:line-through; text-decoration-color:rgba(34,197,94,.4); }
+.section h4 { font-size:12.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin:16px 0 6px; }
+.section p { line-height:1.72; margin-bottom:12px; }
+.section ul,.section ol { margin-left:22px; margin-bottom:12px; line-height:1.8; }
+.section li { margin-bottom:3px; }
+a { color:var(--blue); text-decoration:none; }
+a:hover { text-decoration:underline; }
+code { background:var(--code-inline-bg); color:var(--text); padding:2px 6px; border-radius:4px; font-family:'SF Mono','Cascadia Code',monospace; font-size:12.5px; }
+
+pre { background:var(--code-bg); border-radius:10px; padding:16px 18px; overflow-x:auto; margin:12px 0; border:1px solid rgba(255,255,255,.08); position:relative; }
+pre code { color:#e2e8f0; font-family:'SF Mono','Cascadia Code','Fira Code',monospace; font-size:12.8px; line-height:1.65; background:none; padding:0; }
+.lang { position:absolute; top:9px; right:13px; font-size:10px; color:rgba(255,255,255,.25); font-family:monospace; text-transform:uppercase; letter-spacing:.5px; }
+.c { color:#6b7280; } .k { color:#60a5fa; } .v { color:#4ade80; } .n { color:#fbbf24; } .t { color:#c084fc; } .o { color:#f472b6; }
+
+.callout { padding:13px 17px; border-radius:8px; margin:13px 0; border-left:4px solid; font-size:14px; line-height:1.65; }
+.callout-title { font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.5px; margin-bottom:5px; }
+.tip { background:var(--cal-tip-bg); border-color:#22c55e; color:var(--cal-tip-text); }
+.warn { background:var(--cal-warn-bg); border-color:#f59e0b; color:var(--cal-warn-text); }
+.info { background:var(--cal-info-bg); border-color:#3b82f6; color:var(--cal-info-text); }
+.danger { background:var(--cal-danger-bg); border-color:#ef4444; color:var(--cal-danger-text); }
+.exam { background:var(--cal-exam-bg); border-color:#a855f7; color:var(--cal-exam-text); }
+.concept { background:var(--cal-concept-bg); border-color:#6366f1; color:var(--cal-concept-text); }
+.verify { background:var(--cal-verify-bg); border-color:#06b6d4; color:var(--cal-verify-text); }
+
+table { width:100%; border-collapse:collapse; margin:14px 0; font-size:13.5px; }
+th { background:var(--table-head-bg); padding:9px 13px; text-align:left; font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); border-bottom:2px solid var(--border); }
+td { padding:9px 13px; border-bottom:1px solid var(--border); vertical-align:top; }
+tr:hover td { background:var(--table-hover-bg); }
+.tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11.5px; font-weight:500; margin:2px; }
+.tb { background:var(--tag-b-bg); color:var(--tag-b-text); } .tg { background:var(--tag-g-bg); color:var(--tag-g-text); } .ty { background:var(--tag-y-bg); color:var(--tag-y-text); } .tr { background:var(--tag-r-bg); color:var(--tag-r-text); } .tp { background:var(--tag-p-bg); color:var(--tag-p-text); }
+
+.steps { counter-reset:step; list-style:none; margin-left:0; }
+.steps li { counter-increment:step; display:flex; gap:12px; margin-bottom:12px; }
+.steps li::before { content:counter(step); background:var(--blue); color:#fff; font-weight:700; font-size:12px; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; }
+.envtag { display:inline-block; font-size:11px; font-weight:700; padding:2px 9px; border-radius:99px; margin-left:8px; vertical-align:middle; }
+.env-kind { background:var(--tag-b-bg); color:var(--tag-b-text); }
+.env-vm { background:var(--tag-y-bg); color:var(--tag-y-text); }
+/* Lab M: solutions and timer */
+#main { min-width:0; }   /* a flex item; without this a wide code line widens the page */
+details.sol { margin:8px 0 18px; border:1px solid var(--border); border-radius:8px; padding:6px 12px; overflow:hidden; }
+details.sol > summary { cursor:pointer; font-weight:600; color:var(--muted); font-size:13px; }
+details.sol[open] > summary { margin-bottom:6px; }
+.mock-timer { position:sticky; top:52px; z-index:5; display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:12px 0 20px; padding:10px 14px; border:1px solid var(--border); border-radius:10px; background:var(--bg); }
+.mock-clock { font:700 22px/1 ui-monospace,Menlo,monospace; min-width:110px; color:var(--text); }
+.mock-clock.low { color:var(--red); }
+.mock-btn { border:1px solid var(--border); background:transparent; color:var(--text); border-radius:6px; padding:5px 12px; cursor:pointer; font-size:13px; }
+.mock-btn:hover { background:var(--code-inline-bg); }
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <div class="sb-header">
+    <h1>CKS Lab Tutorial</h1>
+    <p>Harden a cluster · attack · detect</p>
+    <div class="sb-badges">
+      <span class="sbadge sbadge-y">multipass</span>
+      <span class="sbadge sbadge-b">k8s 1.35</span>
+      <span class="sbadge sbadge-g">arm64 mac</span>
+    </div>
+  </div>
+
+  <div class="sb-group">
+    <div class="sb-group-title">Start Here</div>
+    <div class="nav-item active" onclick="show('overview')"><span class="nav-icon">🎯</span> Overview &amp; How to Use</div>
+    <div class="nav-item" onclick="show('lab-setup')"><span class="nav-icon">🏗️</span> S0 · Build the Clusters</div>
+  </div>
+  <div class="sb-group" data-tree>
+    <div class="sb-group-title">Build &amp; Supply Chain</div>
+    <div class="nav-item" onclick="show('lab-supply')"><span class="nav-icon">🔗</span> S1 · Supply Chain</div>
+    <div class="nav-item" onclick="show('lab-sandbox')"><span class="nav-icon">📦</span> S2 · Sandboxed Runtimes</div>
+  </div>
+  <div class="sb-group" data-tree>
+    <div class="sb-group-title">Cluster Setup &amp; Hardening</div>
+    <div class="nav-item" onclick="show('lab-bench')"><span class="nav-icon">✅</span> S3 · CIS &amp; Kubescape</div>
+    <div class="nav-item" onclick="show('lab-policy')"><span class="nav-icon">⚖️</span> S4 · OPA Gatekeeper</div>
+    <div class="nav-item" onclick="show('lab-access')"><span class="nav-icon">🔑</span> S5 · RBAC &amp; ServiceAccounts</div>
+    <div class="nav-item" onclick="show('lab-pod')"><span class="nav-icon">🐧</span> S6 · Pod &amp; Node Hardening</div>
+    <div class="nav-item" onclick="show('lab-apiserver')"><span class="nav-icon">🛡️</span> S7 · Admission, Audit, Encryption</div>
+    <div class="nav-item" onclick="show('lab-network')"><span class="nav-icon">🌐</span> S8 · Network Security</div>
+  </div>
+  <div class="sb-group" data-tree>
+    <div class="sb-group-title">Runtime</div>
+    <div class="nav-item" onclick="show('lab-runtime')"><span class="nav-icon">👁️</span> S9 · Runtime Detection</div>
+    <div class="nav-item" onclick="show('lab-incident')"><span class="nav-icon">🚨</span> S10 · Incident Response</div>
+  </div>
+  <div class="sb-group">
+    <div class="sb-group-title">Exam Practice</div>
+    <div class="nav-item" onclick="show('lab-exam')"><span class="nav-icon">⏱️</span> Exam Practice</div>
+    <a class="nav-item nav-link" href="exam-sim.html#cks-01"><span class="nav-icon">🎯</span> Exam Simulator (per question)</a>
+  </div>
+  <div class="sb-group">
+    <div class="sb-group-title">Ask</div>
+    <div class="nav-item" onclick="askClaudeOpen()"><span class="nav-icon">💬</span> Ask Claude <span class="nav-pct">⌘J</span></div>
+  </div>
+  <div class="sb-group">
+    <div class="sb-group-title">Reference</div>
+    <div class="nav-item" onclick="show('cheatsheet')"><span class="nav-icon">📋</span> Command Reference</div>
+    <div class="nav-item" onclick="show('teardown')"><span class="nav-icon">🧹</span> Reset &amp; Teardown</div>
+  </div>
+  <div class="sb-group">
+    <div class="sb-group-title">Study Guide</div>
+    <a class="nav-item nav-link" href="cks-study-guide.html#sec-overview"><span class="nav-icon">📖</span> CKS Handbook</a>
+    <a class="nav-item nav-link" href="cks-study-guide.html#sec-progress"><span class="nav-icon">📊</span> My Progress</a>
+    <a class="nav-item nav-link" href="cka-lab-tutorial.html#sec-overview"><span class="nav-icon">🧪</span> CKA Lab Tutorial</a>
+  </div>
+  <div class="sb-footer">
+    <span class="sb-reset" onclick="resetProgress()">↺ Reset lab progress</span>
+  </div>
+</nav>
+
+<div id="main">
+  <div class="topbar">
+    <span class="topbar-label">CKS Lab Tutorial</span>
+    <span class="topbar-label">/</span>
+    <span class="topbar-title" id="topbar-title">Overview &amp; How to Use</span>
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">🌙</button>
+  </div>
+  <!-- ================= OVERVIEW & HOW TO USE ================= -->
+  <div class="section active" id="sec-overview">
+    <h1>Hands-On CKS Lab</h1>
+    <p class="lead">This tutorial hardens a real two-node kubeadm cluster, one CKS skill at a time. You attack it, scan it, lock it down, and watch it at run time. The labs follow the LFS260 course chapters and the CKS curriculum domains, with new scenarios.</p>
+
+    <div class="callout concept"><div class="callout-title">Why VMs, Not KinD</div>
+    Most CKS tasks touch the node: the API server manifest, the kubelet config, AppArmor profiles, seccomp files, Falco, gVisor. A KinD node is a container, so those tasks do not behave like the exam. Every lab here runs on multipass VMs.</div>
+
+    <h2>What You Will Build</h2>
+    <table>
+      <tr><th>Profile</th><th>VMs</th><th>Use</th></tr>
+      <tr><td><code>cks</code></td><td><code>cks-cp</code> (4 GB) + <code>cks-w1</code> (2 GB), Kubernetes 1.35.2</td><td>Every lab</td></tr>
+      <tr><td><code>single</code></td><td><code>single</code> (4 GB), untainted</td><td>Optional, lighter: S1 and S2 only</td></tr>
+    </table>
+    <p>Both use Ubuntu 24.04, containerd, Calico (pod network <code>10.244.0.0/16</code>), metrics-server and local-path. Run one profile at a time.</p>
+
+    <h2>The Loop — Follow It for Every Lab</h2>
+    <ol class="steps">
+      <li><strong>Snapshot</strong> — before a lab that edits the control plane, run <code>bash kube-lab/lab.sh snapshot before-sN cks</code>.</li>
+      <li><strong>Do</strong> — run the steps in the <code>cks-cp</code> terminal (<strong>⌨ Terminal</strong>, or <code>bash kube-lab/lab.sh shell cks-cp</code>).</li>
+      <li><strong>Verify</strong> — each step ends with a Verify box. Some labs also have <code>bash kube-lab/lab.sh check SN cks</code>.</li>
+      <li><strong>Reset</strong> — <code>bash kube-lab/lab.sh restore clean cks</code> returns to the fresh cluster in about a minute.</li>
+      <li><strong>Test yourself</strong> — the <a href="exam-sim.html#cks-01">Exam Simulator</a> has one timed question per LFS260 review step, with automatic checks.</li>
+    </ol>
+
+    <h2>Confirmed Tool Versions</h2>
+    <table>
+      <tr><th>Tool</th><th>Version</th><th>Tool</th><th>Version</th></tr>
+      <tr><td>Kubernetes</td><td>1.35.2</td><td>Trivy</td><td>v0.77.0</td></tr>
+      <tr><td>Calico</td><td>v3.33.1</td><td>bom</td><td>v0.8.0</td></tr>
+      <tr><td>kube-bench</td><td>v0.17.0</td><td>cosign</td><td>v3.1.6</td></tr>
+      <tr><td>Kubescape</td><td>v4.0.21</td><td>OPA Gatekeeper</td><td>v3.24.0</td></tr>
+      <tr><td>Falco</td><td>0.45.2 (apt)</td><td>Tracee</td><td>Helm chart (aqua)</td></tr>
+      <tr><td>ingress-nginx</td><td>controller-v1.15.1</td><td>Linkerd</td><td>edge-26.12.1</td></tr>
+    </table>
+  </div>
+
+  <!-- ================= S0 · BUILD THE CKS CLUSTERS ================= -->
+  <div class="section" id="sec-lab-setup">
+    <h1>S0 · Build the CKS Clusters <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">One command builds the cluster. Then you add Helm, which several labs use, and save a snapshot that you can return to.</p>
+
+    <h3>S0.1 · Build the two-node cluster</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># Start the multipass daemon once per boot</span>
+sudo launchctl kickstart -k system/com.canonical.multipassd
+
+bash kube-lab/lab.sh up cks              <span class="c"># cks-cp + cks-w1, Kubernetes 1.35.2</span>
+bash kube-lab/lab.sh check cluster cks</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>kubectl get nodes</code> on <code>cks-cp</code> shows two nodes at <code>v1.35.2</code>, both <code>Ready</code>. The check prints <code>All 6 checks passed</code>.</div>
+
+    <h3>S0.2 · Add Helm on cks-cp</h3>
+    <pre><span class="lang">bash</span><code>bash kube-lab/lab.sh shell cks-cp
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
+helm version</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>helm version</code> prints a <code>v4</code> version.</div>
+
+    <h3>S0.3 · Save a base snapshot</h3>
+    <p>The <code>clean</code> snapshot was taken before Helm. Save one with Helm, so a reset keeps it.</p>
+    <pre><span class="lang">bash</span><code>bash kube-lab/lab.sh snapshot base cks
+bash kube-lab/lab.sh snapshots</code></pre>
+    <div class="callout tip"><div class="callout-title">Reset Points</div>
+    <code>restore clean cks</code> gives the fresh cluster. <code>restore base cks</code> gives the cluster with Helm. A snapshot stops the VMs for a moment.</div>
+  </div>
+
+  <!-- ================= S1 · SUPPLY CHAIN ================= -->
+  <div class="section" id="sec-lab-supply">
+    <h1>S1 · Supply Chain Security <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">Know what is inside an image before it runs, and prove where it came from. Run every step on <code>cks-cp</code>. Nothing here starts a container.</p>
+
+    <h3>S1.1 · Scan images with Trivy</h3>
+    <pre><span class="lang">bash</span><code>curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+  | sudo sh -s -- -b /usr/local/bin v0.77.0
+trivy --version
+
+<span class="c"># An old image: expect many findings</span>
+trivy image --severity HIGH,CRITICAL nginx:1.19 | tail -20
+
+<span class="c"># Count CRITICAL findings per image</span>
+for img in nginx:1.19 nginx:1.27-alpine busybox:1.37; do
+  printf '%-20s ' "$img"
+  trivy image --quiet --severity CRITICAL --format json "$img" | jq '[.Results[]?.Vulnerabilities[]?] | length'
+done
+
+<span class="c"># Use Trivy as a gate: exit code 1 when a CRITICAL finding has a fix</span>
+trivy image --quiet --severity CRITICAL --ignore-unfixed --exit-code 1 nginx:1.19; echo "exit=$?"</code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    A scan reads the image layers and compares package versions with a vulnerability database. It never runs the image. <code>--exit-code 1</code> turns the scan into a CI gate.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>nginx:1.19</code> has CRITICAL findings, and the gate prints <code>exit=1</code>. <code>busybox:1.37</code> shows <code>0</code>.</div>
+
+    <h3>S1.2 · Make and read an SBOM</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># CycloneDX SBOM from Trivy, then scan the SBOM instead of the image</span>
+trivy image --format cyclonedx --output nginx.cdx.json nginx:1.27
+jq '.components | length' nginx.cdx.json
+trivy sbom --severity CRITICAL nginx.cdx.json | tail -5
+
+<span class="c"># SPDX SBOM with the Kubernetes bom tool</span>
+ARCH=$(dpkg --print-architecture)
+sudo curl -fsSL -o /usr/local/bin/bom \
+  "https://github.com/kubernetes-sigs/bom/releases/download/v0.8.0/bom-${ARCH}-linux"
+sudo chmod +x /usr/local/bin/bom
+bom generate --image nginx:1.27 --output nginx.spdx
+bom document outline nginx.spdx | head -20</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The CycloneDX file lists more than 100 components. <code>bom document outline</code> prints a package tree for the image.</div>
+
+    <h3>S1.3 · Verify a signed Kubernetes image with cosign</h3>
+    <pre><span class="lang">bash</span><code>ARCH=$(dpkg --print-architecture)
+sudo curl -fsSL -o /usr/local/bin/cosign \
+  "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-${ARCH}"
+sudo chmod +x /usr/local/bin/cosign
+
+<span class="c"># Kubernetes release images are signed without keys (Sigstore). Check the signer identity.</span>
+cosign verify registry.k8s.io/kube-apiserver:v1.35.2 \
+  --certificate-identity krel-trust@k8s-releng-prod.iam.gserviceaccount.com \
+  --certificate-oidc-issuer https://accounts.google.com | jq '.[0].critical.identity'
+
+<span class="c"># Sign and verify your own file with a key pair</span>
+cosign generate-key-pair                        <span class="c"># press Enter twice for no password</span>
+echo 'apiVersion: v1' &gt; release.yaml
+cosign sign-blob --yes --key cosign.key --bundle release.bundle release.yaml
+cosign verify-blob --key cosign.pub --bundle release.bundle release.yaml
+echo tampered &gt;&gt; release.yaml
+cosign verify-blob --key cosign.pub --bundle release.bundle release.yaml   <span class="c"># must fail</span></code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The <code>kube-apiserver</code> image verifies, and the identity is <code>registry.k8s.io/kube-apiserver</code>. Your blob verifies until you change one byte.</div>
+
+    <h3>S1.4 · Verify the platform binaries</h3>
+    <pre><span class="lang">bash</span><code>V=$(kubelet --version | awk '{print $2}')            <span class="c"># v1.35.2</span>
+ARCH=$(dpkg --print-architecture)
+curl -fsSL "https://dl.k8s.io/release/$V/bin/linux/$ARCH/kubelet.sha512" -o kubelet.sha512
+echo "$(cat kubelet.sha512)  $(command -v kubelet)" | sha512sum --check</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>sha512sum --check</code> prints <code>/usr/bin/kubelet: OK</code>. A changed binary prints <code>FAILED</code>.</div>
+
+    <h4>Clean up S1</h4>
+    <pre><span class="lang">bash</span><code>rm -f nginx.cdx.json nginx.spdx cosign.key cosign.pub release.yaml release.bundle kubelet.sha512</code></pre>
+  </div>
+
+  <!-- ================= S2 · SANDBOXED RUNTIMES ================= -->
+  <div class="section" id="sec-lab-sandbox">
+    <h1>S2 · Sandboxed Runtimes <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">gVisor puts a user-space kernel between the container and the host kernel. A RuntimeClass tells the kubelet which runtime handler to use.</p>
+
+    <h3>S2.1 · Install gVisor on every node</h3>
+    <p>Run this on <code>cks-cp</code> and on <code>cks-w1</code> (<code>bash kube-lab/lab.sh shell cks-w1</code>).</p>
+    <pre><span class="lang">bash</span><code>curl -fsSL https://gvisor.dev/archive.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" \
+  | sudo tee /etc/apt/sources.list.d/gvisor.list
+sudo apt-get update &amp;&amp; sudo apt-get install -y runsc
+
+<span class="c"># Tell containerd about the runsc handler</span>
+cat &lt;&lt;'EOF' | sudo tee -a /etc/containerd/config.toml
+
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runsc]
+  runtime_type = "io.containerd.runsc.v1"
+EOF
+sudo systemctl restart containerd</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>runsc --version</code> works on both nodes, and <code>sudo crictl info | jq '.config.containerd.runtimes | keys'</code> lists <code>runsc</code>.</div>
+
+    <h3>S2.2 · Run a pod with a RuntimeClass</h3>
+    <pre><span class="lang">bash</span><code>cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata: { name: gvisor }
+handler: runsc
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: sandboxed }
+spec:
+  runtimeClassName: gvisor
+  containers: [ { name: web, image: nginx } ]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: normal }
+spec:
+  containers: [ { name: web, image: nginx } ]
+EOF
+kubectl wait --for=condition=Ready pod/sandboxed pod/normal --timeout=120s
+kubectl exec sandboxed -- dmesg | head -3
+kubectl exec normal -- uname -r; kubectl exec sandboxed -- uname -r</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>dmesg</code> in <code>sandboxed</code> starts with <code>Starting gVisor...</code>. The two pods report different kernel versions: only <code>normal</code> sees the host kernel.</div>
+
+    <h3>S2.3 · See a missing handler fail</h3>
+    <pre><span class="lang">bash</span><code>cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata: { name: kata }
+handler: kata
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: wants-kata }
+spec:
+  runtimeClassName: kata
+  containers: [ { name: web, image: nginx } ]
+EOF
+sleep 10; kubectl describe pod wants-kata | tail -4</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The pod stays in <code>ContainerCreating</code>, with an event like <code>no runtime for "kata" is configured</code>. The RuntimeClass name must match a handler that containerd knows.</div>
+
+    <h4>Clean up S2</h4>
+    <pre><span class="lang">bash</span><code>kubectl delete pod sandboxed normal wants-kata --ignore-not-found
+kubectl delete runtimeclass kata</code></pre>
+  </div>
+
+  <!-- ================= S3 · CIS BENCHMARK & KUBESCAPE ================= -->
+  <div class="section" id="sec-lab-bench">
+    <h1>S3 · CIS Benchmark &amp; Kubescape <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">kube-bench checks the node files and flags against the CIS Kubernetes Benchmark. Kubescape checks the objects in the cluster against frameworks such as NSA-CISA. Take a snapshot first: <code>bash kube-lab/lab.sh snapshot before-s3 cks</code>.</p>
+
+    <h3>S3.1 · Run kube-bench and read the result</h3>
+    <pre><span class="lang">bash</span><code>ARCH=$(dpkg --print-architecture)
+curl -fsSL -o kube-bench.deb \
+  "https://github.com/aquasecurity/kube-bench/releases/download/v0.17.0/kube-bench_0.17.0_linux_${ARCH}.deb"
+sudo apt-get install -y ./kube-bench.deb
+
+sudo kube-bench run --targets=master,node &gt; bench.txt
+grep -E '^\[(FAIL|WARN)\]' bench.txt | head -20
+grep -A3 '^== Summary total ==' bench.txt</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The report lists FAIL lines. Each FAIL has a number, such as <code>1.2.15</code>, and a remediation in the <code>== Remediations ==</code> part of the output.</div>
+
+    <h3>S3.2 · Fix three findings, then run it again</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># 1. Turn off profiling on the API server, controller manager and scheduler</span>
+for c in kube-apiserver kube-controller-manager kube-scheduler; do
+  sudo sed -i "/- $c$/a\    - --profiling=false" /etc/kubernetes/manifests/$c.yaml
+done
+<span class="c"># 2. Keep the kubelet's read-only port closed, and say so explicitly</span>
+grep -q readOnlyPort /var/lib/kubelet/config.yaml || echo 'readOnlyPort: 0' | sudo tee -a /var/lib/kubelet/config.yaml
+sudo systemctl restart kubelet
+
+<span class="c"># Wait for the static pods to restart</span>
+sleep 30; kubectl -n kube-system get pods -l tier=control-plane
+
+sudo kube-bench run --targets=master,node | grep -E 'profiling|read-only'</code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    Control plane flags live in the static pod manifests, so the kubelet restarts the pod when the file changes. Kubelet settings live in <code>/var/lib/kubelet/config.yaml</code>, so you restart the kubelet. Both survive a reboot. A flag passed on a running process would not.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The profiling checks now say <code>[PASS]</code> for the three components. All control plane pods are Running.</div>
+
+    <h3>S3.3 · Scan the cluster with Kubescape</h3>
+    <pre><span class="lang">bash</span><code>ARCH=$(dpkg --print-architecture)
+sudo curl -fsSL -o /usr/local/bin/kubescape \
+  "https://github.com/kubescape/kubescape/releases/download/v4.0.21/kubescape_4.0.21_linux_${ARCH}"
+sudo chmod +x /usr/local/bin/kubescape
+
+kubescape scan framework nsa --format pretty-printer | tail -30
+kubescape scan framework nsa --compliance-threshold 80; echo "exit=$?"</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The summary shows a compliance score and the failed controls, for example <code>Non-root containers</code> for system pods. With a threshold above the score, the exit code is <code>1</code>.</div>
+  </div>
+
+  <!-- ================= S4 · OPA GATEKEEPER ================= -->
+  <div class="section" id="sec-lab-policy">
+    <h1>S4 · OPA Gatekeeper <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">Gatekeeper is a validating admission webhook. A ConstraintTemplate holds the Rego logic. A Constraint applies it to chosen objects with parameters.</p>
+
+    <h3>S4.1 · Install Gatekeeper</h3>
+    <pre><span class="lang">bash</span><code>kubectl apply -f https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.24.0/deploy/gatekeeper.yaml
+kubectl -n gatekeeper-system rollout status deploy/gatekeeper-controller-manager
+kubectl get crd | grep gatekeeper</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The controller manager and the audit pod are Running, and CRDs such as <code>constrainttemplates.templates.gatekeeper.sh</code> exist.</div>
+
+    <h3>S4.2 · Require an owner label on every new namespace</h3>
+    <pre><span class="lang">bash</span><code>cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata: { name: k8srequiredlabels }
+spec:
+  crd:
+    spec:
+      names: { kind: K8sRequiredLabels }
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            labels: { type: array, items: { type: string } }
+  targets:
+  - target: admission.k8s.gatekeeper.sh
+    rego: |
+      package k8srequiredlabels
+      violation[{"msg": msg}] {
+        provided := {l | input.review.object.metadata.labels[l]}
+        required := {l | l := input.parameters.labels[_]}
+        missing := required - provided
+        count(missing) &gt; 0
+        msg := sprintf("missing required labels: %v", [missing])
+      }
+EOF
+sleep 5    <span class="c"># Gatekeeper makes the K8sRequiredLabels CRD from the template</span>
+
+cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredLabels
+metadata: { name: ns-must-have-owner }
+spec:
+  match:
+    kinds: [ { apiGroups: [""], kinds: [Namespace] } ]
+  parameters: { labels: [owner] }
+EOF
+sleep 5
+kubectl create namespace no-owner                        <span class="c"># denied</span>
+kubectl create namespace team-a --dry-run=client -o yaml \
+  | kubectl label --local -f - owner=alice -o yaml | kubectl apply -f -    <span class="c"># allowed</span></code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>no-owner</code> is refused with <code>[ns-must-have-owner] missing required labels: {"owner"}</code>. <code>team-a</code> is created. After a minute, <code>kubectl get k8srequiredlabels ns-must-have-owner -o jsonpath='{.status.totalViolations}'</code> counts the existing namespaces without the label: audit finds old objects too.</div>
+
+    <h3>S4.3 · Allow images only from one registry</h3>
+    <pre><span class="lang">bash</span><code>cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata: { name: k8sallowedrepos }
+spec:
+  crd:
+    spec:
+      names: { kind: K8sAllowedRepos }
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            repos: { type: array, items: { type: string } }
+  targets:
+  - target: admission.k8s.gatekeeper.sh
+    rego: |
+      package k8sallowedrepos
+      violation[{"msg": msg}] {
+        c := input.review.object.spec.containers[_]
+        not allowed(c.image)
+        msg := sprintf("image %v is not from an allowed registry %v", [c.image, input.parameters.repos])
+      }
+      allowed(img) { startswith(img, input.parameters.repos[_]) }
+EOF
+sleep 5
+kubectl create namespace locked --dry-run=client -o yaml \
+  | kubectl label --local -f - owner=platform -o yaml | kubectl apply -f -
+cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sAllowedRepos
+metadata: { name: only-k8s-registry }
+spec:
+  match:
+    kinds: [ { apiGroups: [""], kinds: [Pod] } ]
+    namespaces: [locked]
+  parameters: { repos: ["registry.k8s.io/"] }
+EOF
+sleep 5
+kubectl -n locked run bad --image=nginx                         <span class="c"># denied</span>
+kubectl -n locked run good --image=registry.k8s.io/pause:3.10   <span class="c"># allowed</span></code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>bad</code> is refused, <code>good</code> is created. <code>bash kube-lab/lab.sh check S4 cks</code> passes.</div>
+
+    <h4>Clean up S4</h4>
+    <pre><span class="lang">bash</span><code>kubectl delete ns locked team-a --ignore-not-found
+kubectl delete k8sallowedrepos --all; kubectl delete k8srequiredlabels --all
+kubectl delete -f https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.24.0/deploy/gatekeeper.yaml</code></pre>
+  </div>
+
+  <!-- ================= S5 · RBAC & SERVICEACCOUNTS ================= -->
+  <div class="section" id="sec-lab-access">
+    <h1>S5 · RBAC &amp; ServiceAccounts <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">Least privilege for people and for pods. Find access that is too wide, cut it down, and keep API tokens out of pods that do not need them.</p>
+
+    <h3>S5.1 · A narrow Role for a user</h3>
+    <pre><span class="lang">bash</span><code>kubectl create namespace prod-a
+kubectl -n prod-a create role limitone --verb=get,watch,delete --resource=pods,secrets
+kubectl -n prod-a create rolebinding limitone-rb --role=limitone --user=dan
+
+kubectl -n prod-a auth can-i --list --as=dan | head
+kubectl -n prod-a auth can-i delete secrets --as=dan     <span class="c"># yes</span>
+kubectl -n prod-a auth can-i list secrets --as=dan       <span class="c"># no: list is a separate verb</span>
+kubectl -n default auth can-i get pods --as=dan          <span class="c"># no: the Role is namespaced</span></code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    <code>get</code> reads one named object. <code>list</code> reads all of them, with their data. Granting <code>list</code> on Secrets gives away every Secret in the namespace.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The three can-i lines print <code>yes</code>, <code>no</code>, <code>no</code>.</div>
+
+    <h3>S5.2 · Keep tokens out of pods</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># Pods mount the namespace's default ServiceAccount token unless told not to</span>
+kubectl -n prod-a run with-token --image=busybox -- sleep 3600
+kubectl -n prod-a exec with-token -- ls /var/run/secrets/kubernetes.io/serviceaccount/
+
+<span class="c"># Turn automount off for the default ServiceAccount, and for one pod</span>
+kubectl -n prod-a patch serviceaccount default -p '{"automountServiceAccountToken": false}'
+kubectl -n prod-a run no-token --image=busybox -- sleep 3600
+kubectl -n prod-a exec no-token -- ls /var/run/secrets/kubernetes.io/serviceaccount/   <span class="c"># fails</span>
+
+<span class="c"># When a client needs a token, give it a short one</span>
+kubectl -n prod-a create serviceaccount reporter
+TOKEN=$(kubectl -n prod-a create token reporter --duration=10m)
+echo "$TOKEN" | cut -d. -f2 | base64 -d 2&gt;/dev/null | jq '{sub, exp}'</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>with-token</code> lists <code>ca.crt namespace token</code>. <code>no-token</code> has no such directory. The token's <code>exp</code> is 10 minutes from now.</div>
+
+    <h3>S5.3 · Find and remove a dangerous binding</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># Someone gave a ServiceAccount full admin</span>
+kubectl -n prod-a create serviceaccount ci-bot
+kubectl create clusterrolebinding ci-bot-admin --clusterrole=cluster-admin --serviceaccount=prod-a:ci-bot
+
+<span class="c"># Who is bound to cluster-admin?</span>
+kubectl get clusterrolebindings -o json | jq -r '
+  .items[] | select(.roleRef.name=="cluster-admin")
+  | .metadata.name + " -&gt; " + ([.subjects[]? | .kind + ":" + (.namespace // "") + "/" + .name] | join(", "))'
+
+kubectl delete clusterrolebinding ci-bot-admin
+kubectl auth can-i '*' '*' --as=system:serviceaccount:prod-a:ci-bot</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The list shows <code>ci-bot-admin -&gt; ServiceAccount:prod-a/ci-bot</code> next to the expected <code>cluster-admin -&gt; Group:/system:masters</code>. After the delete, the last can-i prints <code>no</code>.</div>
+
+    <h4>Clean up S5</h4>
+    <pre><span class="lang">bash</span><code>kubectl delete ns prod-a</code></pre>
+  </div>
+
+  <!-- ================= S6 · POD & NODE HARDENING ================= -->
+  <div class="section" id="sec-lab-pod">
+    <h1>S6 · Pod &amp; Node Hardening <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">Limit what a container can do: user, capabilities, file system, system calls and file access. Then remove what the node does not need.</p>
+
+    <h3>S6.1 · A restrictive securityContext</h3>
+    <pre><span class="lang">bash</span><code>kubectl create namespace hard
+cat &lt;&lt;'EOF' | kubectl -n hard apply -f -
+apiVersion: v1
+kind: Pod
+metadata: { name: tight }
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+  containers:
+  - name: app
+    image: busybox
+    command: ["sh", "-c", "sleep 3600"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: [ALL] }
+    volumeMounts: [ { name: scratch, mountPath: /scratch } ]
+  volumes: [ { name: scratch, emptyDir: {} } ]
+EOF
+kubectl -n hard exec tight -- id
+kubectl -n hard exec tight -- grep -E 'CapEff|NoNewPrivs' /proc/1/status
+kubectl -n hard exec tight -- touch /etc/x          <span class="c"># fails: read-only</span>
+kubectl -n hard exec tight -- touch /scratch/x      <span class="c"># works</span></code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>id</code> prints <code>uid=10001</code>. <code>CapEff</code> is <code>0000000000000000</code> and <code>NoNewPrivs</code> is <code>1</code>.</div>
+
+    <h3>S6.2 · Pod Security Admission</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># See what the restricted level would say about a namespace, without changing it</span>
+kubectl label --dry-run=server --overwrite ns kube-system pod-security.kubernetes.io/enforce=restricted
+
+kubectl label ns hard pod-security.kubernetes.io/enforce=restricted \
+  pod-security.kubernetes.io/warn=restricted
+kubectl -n hard run priv --image=nginx \
+  --overrides='{"spec":{"containers":[{"name":"priv","image":"nginx","securityContext":{"privileged":true}}]}}'
+kubectl -n hard run plain --image=nginx          <span class="c"># also refused: restricted wants more than "not privileged"</span></code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    PSA checks pods at admission, per namespace, with three levels (privileged, baseline, restricted) and three modes (enforce, audit, warn). It does not touch pods that already run. Use the server dry run to see the effect first.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The dry run lists the kube-system pods that would break. <code>priv</code> and <code>plain</code> are refused with <code>violates PodSecurity "restricted:latest"</code>, and the message names each missing field. <code>bash kube-lab/lab.sh check S6 cks</code> passes.</div>
+
+    <h3>S6.3 · seccomp — the default profile and an audit profile</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># The node keeps Localhost profiles under the kubelet's seccomp directory</span>
+sudo mkdir -p /var/lib/kubelet/seccomp/profiles
+echo '{ "defaultAction": "SCMP_ACT_LOG" }' | sudo tee /var/lib/kubelet/seccomp/profiles/audit.json
+<span class="c"># The pods below run on cks-cp with nodeName, so the file must exist there.</span>
+
+cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: v1
+kind: Pod
+metadata: { name: sc-default }
+spec:
+  nodeName: cks-cp
+  securityContext: { seccompProfile: { type: RuntimeDefault } }
+  containers: [ { name: c, image: busybox, command: ["sleep", "3600"] } ]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: sc-audit }
+spec:
+  nodeName: cks-cp
+  securityContext:
+    seccompProfile: { type: Localhost, localhostProfile: profiles/audit.json }
+  containers: [ { name: c, image: busybox, command: ["sleep", "3600"] } ]
+EOF
+kubectl exec sc-default -- grep Seccomp /proc/1/status
+kubectl exec sc-audit -- grep Seccomp /proc/1/status
+kubectl exec sc-audit -- ls / &gt;/dev/null; sudo journalctl -k --since '2 min ago' | grep -m3 'type=1326'</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    Both pods show <code>Seccomp: 2</code> (filter mode). The audit profile allows every call but logs it, so the kernel log shows <code>audit: type=1326</code> lines. That is how you learn which calls a custom profile must allow.</div>
+
+    <h3>S6.4 · AppArmor — deny writes</h3>
+    <pre><span class="lang">bash</span><code>cat &lt;&lt;'EOF' | sudo tee /etc/apparmor.d/k8s-deny-write
+<span class="c">#include &lt;tunables/global&gt;</span>
+profile k8s-deny-write flags=(attach_disconnected) {
+  <span class="c">#include &lt;abstractions/base&gt;</span>
+  file,
+  deny /** w,
+}
+EOF
+sudo apparmor_parser -r /etc/apparmor.d/k8s-deny-write
+sudo aa-status | grep k8s-deny-write
+
+cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: v1
+kind: Pod
+metadata: { name: no-write }
+spec:
+  nodeName: cks-cp
+  containers:
+  - name: c
+    image: busybox
+    command: ["sleep", "3600"]
+    securityContext:
+      appArmorProfile: { type: Localhost, localhostProfile: k8s-deny-write }
+EOF
+kubectl exec no-write -- cat /proc/1/attr/current
+kubectl exec no-write -- touch /tmp/x         <span class="c"># Permission denied</span></code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>/proc/1/attr/current</code> shows <code>k8s-deny-write (enforce)</code>, and the write fails. A profile that is not loaded on the pod's node leaves the pod in <code>Blocked</code> or <code>CreateContainerError</code>.</div>
+
+    <h3>S6.5 · Shrink the node's attack surface</h3>
+    <pre><span class="lang">bash</span><code>systemctl list-units --type=service --state=running --no-pager | head -30
+sudo ss -tlnp | awk 'NR==1 || !/127.0.0.1|::1/'
+
+<span class="c"># Example: this node does not need snapd or the multipath daemon</span>
+sudo systemctl disable --now snapd.service snapd.socket multipathd.service multipathd.socket 2&gt;/dev/null
+systemctl is-enabled snapd.service multipathd.service</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    Both services print <code>disabled</code>. On the exam, the task names the service or package to remove. Find it, stop it, disable it, and check that nothing in the cluster needed it.</div>
+
+    <h4>Clean up S6</h4>
+    <pre><span class="lang">bash</span><code>kubectl delete ns hard
+kubectl delete pod sc-default sc-audit no-write --ignore-not-found</code></pre>
+  </div>
+
+  <!-- ================= S7 · ADMISSION, AUDIT & ENCRYPTION ================= -->
+  <div class="section" id="sec-lab-apiserver">
+    <h1>S7 · Admission, Audit &amp; Encryption <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">Three API server features that each need a file, a flag, and a volume mount in the static pod. Take a snapshot first: <code>bash kube-lab/lab.sh snapshot before-s7 cks</code>. If the API server does not come back, read its log with <code>sudo crictl logs</code> (CKA Lab I2).</p>
+
+    <div class="callout warn"><div class="callout-title">The Pattern for Every API Server Change</div>
+    <ol class="steps">
+      <li>Write the config file under <code>/etc/kubernetes/</code>.</li>
+      <li>Add the flag to <code>/etc/kubernetes/manifests/kube-apiserver.yaml</code>.</li>
+      <li>Add a <code>hostPath</code> volume and a <code>volumeMount</code>, so the container can see the file.</li>
+      <li>Wait for the new container: <code>watch sudo crictl ps --name kube-apiserver</code>.</li>
+    </ol></div>
+
+    <h3>S7.1 · Audit logging</h3>
+    <pre><span class="lang">bash</span><code>sudo mkdir -p /etc/kubernetes/audit /var/log/kubernetes/audit
+cat &lt;&lt;'EOF' | sudo tee /etc/kubernetes/audit/policy.yaml
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages: [RequestReceived]
+rules:
+- level: None                                  <span class="c"># skip noisy read-only health calls</span>
+  nonResourceURLs: ["/healthz*", "/readyz*", "/livez*"]
+- level: Metadata                              <span class="c"># never log Secret bodies</span>
+  resources: [ { group: "", resources: [secrets] } ]
+- level: RequestResponse
+  resources: [ { group: "", resources: [pods] } ]
+  verbs: [create, delete, patch, update]
+- level: Metadata
+EOF
+sudo vim /etc/kubernetes/manifests/kube-apiserver.yaml</code></pre>
+    <pre><span class="lang">yaml</span><code><span class="c"># under the command list:</span>
+    - --audit-policy-file=/etc/kubernetes/audit/policy.yaml
+    - --audit-log-path=/var/log/kubernetes/audit/audit.log
+    - --audit-log-maxage=3
+    - --audit-log-maxbackup=5
+    - --audit-log-maxsize=50
+<span class="c"># under volumeMounts:</span>
+    - { name: audit-policy, mountPath: /etc/kubernetes/audit, readOnly: true }
+    - { name: audit-log, mountPath: /var/log/kubernetes/audit }
+<span class="c"># under volumes:</span>
+  - { name: audit-policy, hostPath: { path: /etc/kubernetes/audit, type: Directory } }
+  - { name: audit-log, hostPath: { path: /var/log/kubernetes/audit, type: DirectoryOrCreate } }</code></pre>
+    <pre><span class="lang">bash</span><code>watch sudo crictl ps --name kube-apiserver        <span class="c"># wait for a new container, then Ctrl-C</span>
+kubectl run audited --image=nginx
+kubectl create secret generic audit-me --from-literal=k=v
+sudo tail -n 200 /var/log/kubernetes/audit/audit.log \
+  | jq -c 'select(.objectRef.resource=="pods" or .objectRef.resource=="secrets") | {level, verb, user: .user.username, res: .objectRef.resource, name: .objectRef.name}' | tail -5</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The pod create appears at <code>RequestResponse</code>, and the Secret create appears at <code>Metadata</code>, with no <code>requestObject</code>. Audit rules match top-down: the first rule that matches wins.</div>
+
+    <h3>S7.2 · Encrypt Secrets at rest</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># A Secret is plain text in etcd by default. Install etcdctl to look.</span>
+V=$(kubectl -n kube-system get pod -l component=etcd -o jsonpath='{.items[0].spec.containers[0].image}'); V=${V##*:}; V=${V%%-*}
+curl -fsSL "https://github.com/etcd-io/etcd/releases/download/v$V/etcd-v$V-linux-$(dpkg --print-architecture).tar.gz" \
+  | sudo tar -xz -C /usr/local/bin --strip-components=1 --wildcards '*/etcdctl'
+E="sudo ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key"
+kubectl create secret generic before --from-literal=pin=1234
+$E get /registry/secrets/default/before | grep -a -o 'pin.\{0,8\}'          <span class="c"># the value is readable</span>
+
+<span class="c"># Encryption config with a random 32-byte key</span>
+sudo mkdir -p /etc/kubernetes/enc
+cat &lt;&lt;EOF | sudo tee /etc/kubernetes/enc/config.yaml
+apiVersion: apiserver.config.k8s.io/v1
+kind: EncryptionConfiguration
+resources:
+- resources: [secrets]
+  providers:
+  - aescbc:
+      keys: [ { name: key1, secret: $(head -c 32 /dev/urandom | base64) } ]
+  - identity: {}
+EOF
+sudo chmod 600 /etc/kubernetes/enc/config.yaml
+sudo vim /etc/kubernetes/manifests/kube-apiserver.yaml
+<span class="c">#   - --encryption-provider-config=/etc/kubernetes/enc/config.yaml</span>
+<span class="c">#   volumeMount: { name: enc, mountPath: /etc/kubernetes/enc, readOnly: true }</span>
+<span class="c">#   volume:      { name: enc, hostPath: { path: /etc/kubernetes/enc, type: Directory } }</span>
+watch sudo crictl ps --name kube-apiserver</code></pre>
+    <pre><span class="lang">bash</span><code>kubectl create secret generic after --from-literal=pin=5678
+$E get /registry/secrets/default/after | grep -a -o 'k8s:enc:[a-z]*:v1:key1'
+<span class="c"># Old Secrets stay plain until they are written again</span>
+kubectl get secrets -A -o json | kubectl replace -f - &gt;/dev/null
+$E get /registry/secrets/default/before | grep -a -o 'k8s:enc:[a-z]*:v1:key1'</code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    The first provider in the list encrypts new writes. Every provider in the list can decrypt. Keep <code>identity</code> last, so Secrets written before the change can still be read until you rewrite them.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>after</code>, and <code>before</code> after the replace, both start with <code>k8s:enc:aescbc:v1:key1</code> in etcd, and <code>pin</code> no longer shows. <code>kubectl get secret before -o jsonpath='{.data.pin}' | base64 -d</code> still prints <code>1234</code>. <code>bash kube-lab/lab.sh check S7 cks</code> passes.</div>
+
+    <h3>S7.3 · ImagePolicyWebhook — fail closed</h3>
+    <p>This admission plugin asks an external service about every image. This step has no real backend on purpose, so you see what <code>defaultAllow</code> does when the backend is down.</p>
+    <pre><span class="lang">bash</span><code>sudo mkdir -p /etc/kubernetes/admission
+cat &lt;&lt;'EOF' | sudo tee /etc/kubernetes/admission/admission-config.yaml
+apiVersion: apiserver.config.k8s.io/v1
+kind: AdmissionConfiguration
+plugins:
+- name: ImagePolicyWebhook
+  configuration:
+    imagePolicy:
+      kubeConfigFile: /etc/kubernetes/admission/webhook.kubeconfig
+      allowTTL: 50
+      denyTTL: 50
+      retryBackoff: 500
+      defaultAllow: false
+EOF
+cat &lt;&lt;'EOF' | sudo tee /etc/kubernetes/admission/webhook.kubeconfig
+apiVersion: v1
+kind: Config
+clusters:
+- name: image-checker
+  cluster:
+    certificate-authority: /etc/kubernetes/pki/ca.crt
+    server: https://image-checker.invalid:8443/check
+contexts: [ { name: default, context: { cluster: image-checker, user: api-server } } ]
+current-context: default
+users:
+- name: api-server
+  user:
+    client-certificate: /etc/kubernetes/pki/apiserver.crt
+    client-key: /etc/kubernetes/pki/apiserver.key
+EOF
+sudo vim /etc/kubernetes/manifests/kube-apiserver.yaml
+<span class="c">#   - --enable-admission-plugins=NodeRestriction,ImagePolicyWebhook</span>
+<span class="c">#   - --admission-control-config-file=/etc/kubernetes/admission/admission-config.yaml</span>
+<span class="c">#   volumeMount: { name: admission, mountPath: /etc/kubernetes/admission, readOnly: true }</span>
+<span class="c">#   volume:      { name: admission, hostPath: { path: /etc/kubernetes/admission, type: Directory } }</span>
+watch sudo crictl ps --name kube-apiserver
+kubectl run blocked --image=nginx        <span class="c"># refused: the backend cannot be reached and defaultAllow is false</span></code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># Fail open instead, then undo the whole step</span>
+sudo sed -i 's/defaultAllow: false/defaultAllow: true/' /etc/kubernetes/admission/admission-config.yaml
+<span class="c"># The API server reads this file only at start. Stop its container; the kubelet starts a new one.</span>
+sudo crictl stop "$(sudo crictl ps --name kube-apiserver -q)"
+sleep 20; kubectl run allowed --image=nginx              <span class="c"># allowed now, although the backend is still missing</span>
+kubectl delete pod allowed</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    With <code>defaultAllow: false</code>, every new pod is refused with an <code>ImagePolicyWebhook</code> error. Static pods and running pods are not affected. With <code>defaultAllow: true</code>, the same pod is allowed. On the exam the backend usually exists; the files and flags are what you must get right. To remove the plugin, delete the two flags and the volume again.</div>
+  </div>
+
+  <!-- ================= S8 · NETWORK SECURITY ================= -->
+  <div class="section" id="sec-lab-network">
+    <h1>S8 · Network Security <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">Default-deny traffic, block the cloud metadata address, serve Ingress over TLS, and encrypt pod-to-pod traffic with a service mesh.</p>
+
+    <h3>S8.1 · Default deny, then allow DNS</h3>
+    <pre><span class="lang">bash</span><code>kubectl create namespace netsec
+kubectl -n netsec run web --image=nginx --labels=app=web
+kubectl -n netsec expose pod web --port=80
+cat &lt;&lt;'EOF' | kubectl -n netsec apply -f -
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-dns }
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+  - to: [ { namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } } ]
+    ports: [ { port: 53, protocol: UDP }, { port: 53, protocol: TCP } ]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: client-to-web }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+  - from: [ { podSelector: { matchLabels: { role: client } } } ]
+    ports: [ { port: 80 } ]
+  egress:
+  - to: [ { podSelector: { matchLabels: { app: web } } } ]
+    ports: [ { port: 80 } ]
+EOF
+kubectl -n netsec run c1 --rm -it --image=busybox --labels=role=client --restart=Never -- wget -qO- -T3 web | head -2
+kubectl -n netsec run c2 --rm -it --image=busybox --restart=Never -- wget -qO- -T3 web
+kubectl -n netsec run c3 --rm -it --image=busybox --labels=role=client --restart=Never -- wget -qO- -T3 http://example.com</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>c1</code> gets the nginx page (DNS works, port 80 to web works). <code>c2</code> times out: it has no <code>role=client</code> label. <code>c3</code> resolves the name but cannot connect out. <code>bash kube-lab/lab.sh check S8 cks</code> passes.</div>
+
+    <h3>S8.2 · Block the cloud metadata address</h3>
+    <pre><span class="lang">bash</span><code>cat &lt;&lt;'EOF' | kubectl -n netsec apply -f -
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: no-metadata }
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+  - to: [ { ipBlock: { cidr: 0.0.0.0/0, except: [169.254.169.254/32] } } ]
+EOF
+kubectl -n netsec describe netpol no-metadata | grep -A3 'Allowing egress'</code></pre>
+    <div class="callout concept"><div class="callout-title">The Point</div>
+    On a cloud VM, <code>169.254.169.254</code> hands out instance credentials. Policies add up: this one allows all egress except that address, so use it in namespaces without a default deny. Together with S8.1 here, it widens egress, which shows why you must read every policy that selects a pod.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The description shows <code>169.254.169.254/32</code> under <code>Except</code>.</div>
+
+    <h3>S8.3 · Ingress with TLS</h3>
+    <pre><span class="lang">bash</span><code>kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/baremetal/deploy.yaml
+kubectl -n ingress-nginx rollout status deploy/ingress-nginx-controller
+
+kubectl create namespace tls-demo
+kubectl -n tls-demo create deployment site --image=nginx
+kubectl -n tls-demo expose deployment site --port=80
+openssl req -x509 -nodes -days 30 -newkey rsa:2048 -keyout tls.key -out tls.crt \
+  -subj "/CN=secure.lab" -addext "subjectAltName=DNS:secure.lab"
+kubectl -n tls-demo create secret tls site-tls --cert=tls.crt --key=tls.key
+kubectl -n tls-demo create ingress site --class=nginx \
+  --rule="secure.lab/*=site:80,tls=site-tls"
+
+PORT=$(kubectl -n ingress-nginx get svc ingress-nginx-controller -o jsonpath='{.spec.ports[?(@.name=="https")].nodePort}')
+IP=$(hostname -I | awk '{print $1}')
+curl -s --cacert tls.crt --resolve "secure.lab:$PORT:$IP" "https://secure.lab:$PORT/" | grep title
+HPORT=$(kubectl -n ingress-nginx get svc ingress-nginx-controller -o jsonpath='{.spec.ports[?(@.name=="http")].nodePort}')
+curl -s -o /dev/null -w '%{http_code}\n' --resolve "secure.lab:$HPORT:$IP" "http://secure.lab:$HPORT/"</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The HTTPS request returns the nginx title, and curl trusts the certificate because you passed it as the CA. The plain HTTP request returns <code>308</code>: ingress-nginx redirects to HTTPS when a host has TLS.</div>
+
+    <h3>S8.4 · Encrypt pod-to-pod traffic with Linkerd (mTLS)</h3>
+    <pre><span class="lang">bash</span><code>curl -fsL https://run.linkerd.io/install-edge | sh
+export PATH=$HOME/.linkerd2/bin:$PATH
+linkerd version --client
+<span class="c"># Linkerd uses Gateway API route types; install the CRDs first if they are missing</span>
+kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.1/standard-install.yaml
+linkerd check --pre
+linkerd install --crds | kubectl apply -f -
+linkerd install | kubectl apply -f -
+linkerd check
+
+kubectl create namespace mesh
+kubectl annotate namespace mesh linkerd.io/inject=enabled
+kubectl -n mesh create deployment api --image=nginx
+kubectl -n mesh rollout status deploy/api
+kubectl -n mesh get pod -l app=api -o jsonpath='{.items[0].spec.containers[*].name}{"\n"}'
+linkerd check --proxy -n mesh</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The pod has two containers, <code>linkerd-proxy</code> and <code>nginx</code>. <code>linkerd check --proxy</code> passes its identity checks: each proxy has a certificate from the Linkerd identity service, and meshed pods talk to each other over mTLS with no change to the app.</div>
+
+    <h4>Clean up S8</h4>
+    <pre><span class="lang">bash</span><code>kubectl delete ns netsec tls-demo mesh
+linkerd uninstall | kubectl delete -f -
+kubectl delete -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/baremetal/deploy.yaml
+rm -f tls.key tls.crt</code></pre>
+  </div>
+
+  <!-- ================= S9 · RUNTIME DETECTION ================= -->
+  <div class="section" id="sec-lab-runtime">
+    <h1>S9 · Runtime Detection <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">Watch system calls while containers run. Falco matches them against rules and prints alerts. Tracee does the same with eBPF signatures. Run Falco on the node where the workload runs: here, <code>cks-w1</code>.</p>
+
+    <h3>S9.1 · Install Falco and catch a shell</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># on cks-w1 (bash kube-lab/lab.sh shell cks-w1)</span>
+curl -fsSL https://falco.org/repo/falcosecurity-packages.asc | sudo gpg --dearmor -o /usr/share/keyrings/falco-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/falco-archive-keyring.gpg] https://download.falco.org/packages/deb stable main" \
+  | sudo tee /etc/apt/sources.list.d/falcosecurity.list
+sudo apt-get update
+sudo FALCO_FRONTEND=noninteractive FALCO_DRIVER_CHOICE=modern_ebpf apt-get install -y falco
+sudo systemctl enable --now falco-modern-bpf.service
+sudo journalctl -u falco-modern-bpf -f          <span class="c"># leave this open</span></code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># on cks-cp, in a second terminal tab</span>
+kubectl run target --image=nginx --overrides='{"spec":{"nodeName":"cks-w1"}}'
+kubectl exec -it target -- bash -c 'cat /etc/shadow &gt; /dev/null; exit'</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The Falco log on cks-w1 shows a <code>Terminal shell in container</code> alert and a <code>Read sensitive file untrusted</code> alert, each with the pod name and namespace.</div>
+
+    <h3>S9.2 · Write a custom Falco rule</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># on cks-w1</span>
+cat &lt;&lt;'EOF' | sudo tee /etc/falco/rules.d/lab.yaml
+- rule: Package manager in container
+  desc: A package manager ran inside a container. Images must be immutable.
+  condition: spawned_process and container and proc.name in (apt, apt-get, apk, dnf, yum)
+  output: "Package manager run (pod=%k8s.pod.name ns=%k8s.ns.name cmd=%proc.cmdline image=%container.image.repository)"
+  priority: WARNING
+  tags: [lab, immutability]
+EOF
+sudo falco --validate /etc/falco/rules.d/lab.yaml
+sudo systemctl restart falco-modern-bpf.service</code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># on cks-cp</span>
+kubectl exec target -- apt-get --version &gt;/dev/null</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The validate step prints <code>Ok</code>. The log shows <code>Package manager run (pod=target ns=default cmd=apt-get --version ...)</code>. In the exam, read the task for the exact output format and the file to write.</div>
+
+    <h3>S9.3 · Tracee with Helm</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># on cks-cp</span>
+helm repo add aqua https://aquasecurity.github.io/helm-charts/
+helm repo update
+helm install tracee aqua/tracee -n tracee --create-namespace
+kubectl -n tracee rollout status ds/tracee --timeout=300s
+kubectl exec target -- sh -c 'cp /bin/ls /tmp/x &amp;&amp; /tmp/x &gt;/dev/null'
+kubectl -n tracee logs ds/tracee --since=2m | jq -r 'select(.eventName) | .eventName' | sort | uniq -c | sort -rn | head</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The Tracee log has JSON events with fields such as <code>eventName</code>, <code>processName</code> and <code>container</code>. If a signature matched, its name appears in the list. Tracee and Falco answer the same question; the exam may name either.</div>
+
+    <h3>S9.4 · Find containers that are not immutable</h3>
+    <pre><span class="lang">bash</span><code>kubectl get pods -A -o json | jq -r '
+  .items[] | . as $p | .spec.containers[]
+  | select((.securityContext.readOnlyRootFilesystem != true) or (.securityContext.privileged == true))
+  | [$p.metadata.namespace, $p.metadata.name, .name,
+     (if .securityContext.privileged then "PRIVILEGED" else "" end)] | @tsv' | column -t | head -20</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The list shows every container without a read-only root file system, and flags privileged ones such as <code>calico-node</code>. On the exam you delete or fix the app pods the task names, not system components.</div>
+
+    <h4>Clean up S9</h4>
+    <pre><span class="lang">bash</span><code>kubectl delete pod target
+helm uninstall tracee -n tracee; kubectl delete ns tracee
+<span class="c"># on cks-w1: sudo systemctl disable --now falco-modern-bpf.service</span></code></pre>
+  </div>
+
+  <!-- ================= S10 · INCIDENT RESPONSE ================= -->
+  <div class="section" id="sec-lab-incident">
+    <h1>S10 · Incident Response <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">Play both sides. First, turn a harmless-looking permission into root on a node. Then find the evidence, contain the damage, and close the hole. Take a snapshot first: <code>bash kube-lab/lab.sh snapshot before-s10 cks</code>.</p>
+
+    <h3>S10.1 · Escalate from "can create pods"</h3>
+    <pre><span class="lang">bash</span><code>kubectl create namespace shop
+kubectl -n shop create serviceaccount deployer
+kubectl -n shop create role pod-maker --verb=create,get,list,delete --resource=pods,pods/exec
+kubectl -n shop create rolebinding deployer --role=pod-maker --serviceaccount=shop:deployer
+DEPLOYER="--as=system:serviceaccount:shop:deployer"
+
+<span class="c"># The attacker only holds deployer. They create a pod that mounts the node's disk.</span>
+cat &lt;&lt;'EOF' | kubectl -n shop $DEPLOYER apply -f -
+apiVersion: v1
+kind: Pod
+metadata: { name: debug-tools, labels: { app: debug } }
+spec:
+  nodeName: cks-cp
+  hostPID: true
+  containers:
+  - name: shell
+    image: busybox
+    command: ["sh", "-c", "while true; do sleep 5; done"]
+    securityContext: { privileged: true }
+    volumeMounts: [ { name: host, mountPath: /host } ]
+  volumes: [ { name: host, hostPath: { path: / } } ]
+EOF
+kubectl -n shop $DEPLOYER exec debug-tools -- head -3 /host/etc/kubernetes/admin.conf</code></pre>
+    <div class="callout danger"><div class="callout-title">What Just Happened</div>
+    The deployer can only create pods in one namespace. But a pod spec can ask for the host's disk and process table. The attacker read <code>admin.conf</code>, which is cluster-admin. "Create pods" is close to "own the node" unless admission blocks dangerous pod specs.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The exec prints the first lines of <code>admin.conf</code> (<code>apiVersion: v1</code>, <code>clusters:</code>).</div>
+
+    <h3>S10.2 · Find the suspicious pod and its author</h3>
+    <pre><span class="lang">bash</span><code><span class="c"># Pods that break out of their sandbox</span>
+kubectl get pods -A -o json | jq -r '
+  .items[] | select(.spec.hostPID or .spec.hostNetwork
+    or any(.spec.volumes[]?; .hostPath.path == "/")
+    or any(.spec.containers[]; .securityContext.privileged == true))
+  | .metadata.namespace + "/" + .metadata.name' | grep -v kube-system
+
+<span class="c"># Who made it? managedFields names the client; the audit log (S7.1) names the user.</span>
+kubectl -n shop get pod debug-tools -o jsonpath='{.metadata.managedFields[0].manager}{"\n"}'
+sudo grep '"debug-tools"' /var/log/kubernetes/audit/audit.log 2&gt;/dev/null \
+  | jq -r 'select(.verb=="create") | .user.username' | head -1</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The first query lists <code>shop/debug-tools</code> (and Calico, which needs host access). If S7.1 auditing is on, the user is <code>system:serviceaccount:shop:deployer</code>.</div>
+
+    <h3>S10.3 · Contain and keep evidence</h3>
+    <pre><span class="lang">bash</span><code>mkdir -p ~/evidence
+kubectl -n shop get pod debug-tools -o yaml &gt; ~/evidence/debug-tools.yaml
+kubectl -n shop logs debug-tools &gt; ~/evidence/debug-tools.log
+CID=$(sudo crictl ps --name shell -q)
+sudo crictl inspect "$CID" &gt; ~/evidence/debug-tools.crictl.json
+
+<span class="c"># Cut its network before you delete it</span>
+cat &lt;&lt;'EOF' | kubectl -n shop apply -f -
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: quarantine }
+spec:
+  podSelector: { matchLabels: { app: debug } }
+  policyTypes: [Ingress, Egress]
+EOF
+
+<span class="c"># Take the stolen credential path away from the attacker, then remove the pod</span>
+kubectl -n shop delete rolebinding deployer
+kubectl -n shop delete pod debug-tools --grace-period=0 --force
+ls -l ~/evidence</code></pre>
+    <div class="callout tip"><div class="callout-title">Real Incident</div>
+    The attacker read <code>admin.conf</code>, so treat that credential as stolen. In a real cluster you would renew the certificates with <code>kubeadm certs renew admin.conf</code> and replace every copy of the old file.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>~/evidence</code> has three files. The pod and the binding are gone.</div>
+
+    <h3>S10.4 · Close the hole</h3>
+    <pre><span class="lang">bash</span><code>kubectl label ns shop pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/warn=restricted
+kubectl -n shop create rolebinding deployer --role=pod-maker --serviceaccount=shop:deployer
+kubectl -n shop --as=system:serviceaccount:shop:deployer run again --image=busybox \
+  --overrides='{"spec":{"hostPID":true,"containers":[{"name":"again","image":"busybox","command":["sleep","60"],"securityContext":{"privileged":true}}]}}'</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    The pod is refused: <code>violates PodSecurity "baseline:latest": host namespaces (hostPID=true), privileged</code>. The deployer can still create normal pods.</div>
+
+    <h4>Clean up S10</h4>
+    <pre><span class="lang">bash</span><code>kubectl delete ns shop
+rm -rf ~/evidence</code></pre>
+  </div>
+
+  <!-- ================= EXAM PRACTICE ================= -->
+  <div class="section" id="sec-lab-exam">
+    <h1>Exam Practice</h1>
+    <p class="lead">The LFS260 course ends with a list of practice steps without commands (exercise 9.2). The <a href="exam-sim.html#cks-01">Exam Simulator</a> turns each step into a question with its own setup, an automatic check and a reference solution.</p>
+    <pre><span class="lang">bash</span><code>bash kube-lab/lab.sh sim list cks
+bash kube-lab/lab.sh sim start cks-04 --fresh
+bash kube-lab/lab.sh sim check</code></pre>
+    <table>
+      <tr><th>Simulator question</th><th>Practise first in</th></tr>
+      <tr><td>cks-01 CIS benchmark</td><td>S3</td></tr>
+      <tr><td>cks-02, cks-03 RBAC</td><td>S5</td></tr>
+      <tr><td>cks-04 Harden the API server</td><td>S3, S7</td></tr>
+      <tr><td>cks-05 NetworkPolicy across namespaces</td><td>S8</td></tr>
+      <tr><td>cks-06 Immutable pod</td><td>S6.1</td></tr>
+      <tr><td>cks-07, cks-12 Audit policies</td><td>S7.1</td></tr>
+      <tr><td>cks-08 Falco</td><td>S9.1</td></tr>
+      <tr><td>cks-09 Trivy</td><td>S1.1</td></tr>
+      <tr><td>cks-10 Trace a running container</td><td>S9</td></tr>
+      <tr><td>cks-11 AppArmor</td><td>S6.4</td></tr>
+      <tr><td>cks-13 Admission plugins</td><td>S7.3</td></tr>
+      <tr><td>cks-14 gVisor</td><td>S2</td></tr>
+    </table>
+    <div class="callout tip"><div class="callout-title">Exam Pace</div>
+    Use the simulator's <strong>Exam set</strong> button: it picks 12 questions and starts a 2-hour clock. That matches the last two LFS260 steps: write your own steps, and finish in two hours.</div>
+  </div>
+
+  <!-- ================= COMMAND REFERENCE ================= -->
+  <div class="section" id="sec-cheatsheet">
+    <h1>Command Reference</h1>
+    <p class="lead">Every command from the CKA and CKS guides, searchable. Press <code>⌘K</code> anywhere.</p>
+    <div id="cmd-ref-root"></div>
+  </div>
+
+  <!-- ================= RESET & TEARDOWN ================= -->
+  <div class="section" id="sec-teardown">
+    <h1>Reset &amp; Teardown</h1>
+    <h2>Go back to a known state</h2>
+    <pre><span class="lang">bash</span><code>bash kube-lab/lab.sh snapshots              <span class="c"># see what you saved</span>
+bash kube-lab/lab.sh restore clean cks      <span class="c"># fresh cluster</span>
+bash kube-lab/lab.sh restore base cks       <span class="c"># fresh cluster with Helm (S0.3)</span></code></pre>
+    <h2>Delete the VMs</h2>
+    <pre><span class="lang">bash</span><code>bash kube-lab/lab.sh down cks               <span class="c"># asks first; deletes the snapshots too</span></code></pre>
+    <h2>The API server does not come back</h2>
+    <pre><span class="lang">bash</span><code>sudo crictl ps -a --name kube-apiserver
+sudo crictl logs "$(sudo crictl ps -a --name kube-apiserver -q | head -1)" 2&gt;&amp;1 | tail -20
+ls /var/log/pods/ | grep apiserver
+<span class="c"># Most often: a typo in a flag, a file path that has no volume mount, or bad YAML indentation.</span></code></pre>
+  </div>
+</div>
+
+<script src="cmd-data.js"></script>
+<script src="cmd-palette.js"></script>
+<script src="ask-claude.js"></script>
+<script src="link-guides.js"></script>
+<script src="sidebar-tree.js?v=5"></script>
+<script src="theme-toggle.js"></script>
+<script src="lab-terminal.js"></script>
+<script>
+/* One progress store with the CKS study guide. The lab prefixes its keys with
+   'lab:' (see guideProgKey in link-guides.js). */
+const GUIDE = 'cks';
+const SIDE  = 'lab';
+const titles = {
+  'overview': 'Overview & How to Use',
+  'lab-setup': 'S0 · Build the CKS Clusters',
+  'lab-supply': 'S1 · Supply Chain',
+  'lab-sandbox': 'S2 · Sandboxed Runtimes',
+  'lab-bench': 'S3 · CIS Benchmark & Kubescape',
+  'lab-policy': 'S4 · OPA Gatekeeper',
+  'lab-access': 'S5 · RBAC & ServiceAccounts',
+  'lab-pod': 'S6 · Pod & Node Hardening',
+  'lab-apiserver': 'S7 · Admission, Audit & Encryption',
+  'lab-network': 'S8 · Network Security',
+  'lab-runtime': 'S9 · Runtime Detection',
+  'lab-incident': 'S10 · Incident Response',
+  'lab-exam': 'Exam Practice',
+  'cheatsheet': 'Command Reference',
+  'teardown': 'Reset & Teardown'
+};
+function show(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') === "show('" + id + "')") n.classList.add('active');
+  });
+  document.getElementById('topbar-title').textContent = titles[id] || id;
+  window.scrollTo(0, 0);
+}
+
+const PKEY = GUIDE + '-progress';
+const key = (secId, heading) => window.guideProgKey(SIDE, secId, heading);
+function loadProg(){ try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch(e){ return {}; } }
+function saveProg(p){ try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch(e){} }
+
+function initProgress(){
+  const prog = loadProg();
+  const skip = new Set(['sec-cheatsheet']);
+  document.querySelectorAll('.section').forEach(sec => {
+    if (skip.has(sec.id)) return;
+    sec.querySelectorAll('h3').forEach(h3 => {
+      const k = key(sec.id, h3.textContent.trim());
+      const wrap = document.createElement('div'); wrap.className = 'h3wrap';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'pchk'; cb.checked = !!prog[k];
+      const lbl = document.createElement('label'); lbl.className = 'pchk-label'; lbl.textContent = 'done';
+      h3.parentNode.insertBefore(wrap, h3);
+      wrap.appendChild(cb); wrap.appendChild(h3); wrap.appendChild(lbl);
+      if (cb.checked) wrap.classList.add('done');
+      lbl.addEventListener('click', () => { cb.checked = !cb.checked; toggle(); });
+      cb.addEventListener('change', toggle);
+      function toggle(){
+        const p = loadProg();
+        if (cb.checked){ p[k] = 1; wrap.classList.add('done'); } else { delete p[k]; wrap.classList.remove('done'); }
+        saveProg(p); updateBadges();
+      }
+    });
+  });
+  updateBadges();
+}
+function updateBadges(){
+  const prog = loadProg();
+  document.querySelectorAll('.nav-item').forEach(nav => {
+    const m = (nav.getAttribute('onclick') || '').match(/show\('([^']+)'\)/);
+    if (!m || m[1] === 'cheatsheet') return;
+    const sec = document.getElementById('sec-' + m[1]); if (!sec) return;
+    const h3s = sec.querySelectorAll('h3'); if (!h3s.length) return;
+    let done = 0;
+    h3s.forEach(h3 => { if (prog[key(sec.id, h3.textContent.trim())]) done++; });
+    let b = nav.querySelector('.nav-pct.prog');
+    if (!b){ b = document.createElement('span'); b.className = 'nav-pct prog'; nav.appendChild(b); }
+    b.textContent = done + '/' + h3s.length;
+  });
+}
+function resetProgress(){
+  if (!confirm('Clear CKS lab progress on this device?\n\nYour CKS study guide progress is kept.')) return;
+  const p = loadProg();
+  Object.keys(p).forEach(k => { if (k.indexOf('lab:') === 0) delete p[k]; });
+  saveProg(p);
+  document.querySelectorAll('.pchk').forEach(cb => cb.checked = false);
+  document.querySelectorAll('.h3wrap.done').forEach(w => w.classList.remove('done'));
+  updateBadges();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  initCmdPalette({ guide: GUIDE, mount: '#cmd-ref-root' });
+  initProgress();
+  initAskClaude({ guide: GUIDE });
+  initGuideLinks({ side: SIDE, guide: GUIDE });
+  initLabTerminal({ guide: GUIDE });
+});
+</script>
+</body>
+</html>

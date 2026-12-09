@@ -373,6 +373,18 @@ window.CMD_DATA = {
     { g:'supply-chain', desc:'Verify a signed image', cmd:'cosign verify --key cosign.pub <registry>/<image>:<tag>', tags:['verify'], exams:['cks'] },
     { g:'supply-chain', desc:'Pull raw metrics from the apiserver', cmd:'kubectl get --raw /metrics', tags:['metrics','raw'], exams:['cks'] },
     { g:'supply-chain', desc:'Restrict which registries pods may pull from', cmd:'# ImagePolicyWebhook admission controller, or an OPA/Kyverno policy', tags:['registry','admission'], exams:['cks'] },
-    { g:'supply-chain', desc:'Require images to be pulled by digest, not tag', cmd:'image: nginx@sha256:<digest>', tags:['digest'], exams:['cks'] }
+    { g:'supply-chain', desc:'Require images to be pulled by digest, not tag', cmd:'image: nginx@sha256:<digest>', tags:['digest'], exams:['cks'] },
+    { g:'supply-chain', desc:'Make a CycloneDX SBOM for an image', cmd:'trivy image --format cyclonedx --output nginx.cdx.json nginx:1.27', tags:['sbom','trivy'], exams:['cks'], exams:['cks'] },
+    { g:'supply-chain', desc:'Scan an SBOM file for vulnerabilities', cmd:'trivy sbom nginx.cdx.json', tags:['sbom','trivy'], exams:['cks'], exams:['cks'] },
+    { g:'supply-chain', desc:'Make an SPDX SBOM with bom', cmd:'bom generate --image nginx:1.27 --output nginx.spdx', tags:['sbom','bom'], exams:['cks'], exams:['cks'] },
+    { g:'supply-chain', desc:'Verify a signed Kubernetes release image', cmd:'cosign verify registry.k8s.io/kube-apiserver:v1.35.2 --certificate-identity krel-trust@k8s-releng-prod.iam.gserviceaccount.com --certificate-oidc-issuer https://accounts.google.com', tags:['cosign','verify'], exams:['cks'], exams:['cks'] },
+    { g:'supply-chain', desc:'Check a binary against its published SHA-512', cmd:'echo "$(cat kubelet.sha512)  $(command -v kubelet)" | sha512sum --check', tags:['verify','binary'], exams:['cks'], exams:['cks'] },
+    { g:'kube-bench', desc:'Scan the cluster against the NSA framework with Kubescape', cmd:'kubescape scan framework nsa --compliance-threshold 80', tags:['kubescape','scan'], exams:['cks'], exams:['cks'] },
+    { g:'psa', desc:'Preview what a PSA level would refuse, without applying it', cmd:'kubectl label --dry-run=server --overwrite ns prod pod-security.kubernetes.io/enforce=restricted', tags:['psa','dry-run'], exams:['cks'], exams:['cks'] },
+    { g:'psa', desc:'List Gatekeeper constraints and their violation counts', cmd:'kubectl get constraints', tags:['gatekeeper','opa'], exams:['cks'], exams:['cks'] },
+    { g:'falco', desc:'Validate a Falco rules file', cmd:'sudo falco --validate /etc/falco/rules.d/lab.yaml', tags:['falco','rules'], exams:['cks'], exams:['cks'] },
+    { g:'falco', desc:'Follow Falco alerts on a node (modern eBPF service)', cmd:'sudo journalctl -u falco-modern-bpf -f', tags:['falco','logs'], exams:['cks'], exams:['cks'] },
+    { g:'audit-policy', desc:'Read secrets entries from the audit log', cmd:'sudo jq -c \'select(.objectRef.resource=="secrets") | {level, verb, user: .user.username}\' /var/log/kubernetes/audit/audit.log', tags:['audit','jq'], exams:['cks'], exams:['cks'] },
+    { g:'kube-lab', desc:'Check a CKS lab (S4, S6, S7, S8)', cmd:'bash kube-lab/lab.sh check S4 cks', tags:['lab','check','cks'], exams:['cks'], exams:['cks'] }
   ]
 };

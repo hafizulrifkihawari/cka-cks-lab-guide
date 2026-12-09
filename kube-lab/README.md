@@ -46,6 +46,7 @@ bash kube-lab/lab.sh shell           # shell on the control plane (shell w1 for 
 bash kube-lab/lab.sh check cluster   # PASS/FAIL checks for a lab (A5, D4, H, J1 ...)
 bash kube-lab/lab.sh check A5 --local  # the same check against KinD, with your own kubectl
 bash kube-lab/lab.sh check mock      # every Lab M task, then one score
+bash kube-lab/lab.sh check S7 cks    # a CKS lab check (S4, S6, S7, S8) on the cks cluster
 bash kube-lab/lab.sh restore         # go back to the 'clean' snapshot (about a minute)
 bash kube-lab/lab.sh snapshot before-h   # save your own point
 bash kube-lab/lab.sh restore before-h
