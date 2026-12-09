@@ -1,0 +1,14 @@
+title: Undo an insecure API server change
+domain: Cluster Hardening
+minutes: 12
+source: LFS260 9.2 step 4
+---
+The script ~/sim/cks-04/weaken.sh ran on cks-cp. It made the kube-apiserver
+less secure. Read it, then make the API server secure again. The fix must
+survive a reboot of the node.
+
+Required end state:
+- authorization uses Node and RBAC
+- the NodeRestriction admission plugin is on
+- profiling is off
+- an anonymous user cannot list Secrets

@@ -1,0 +1,13 @@
+title: CIS benchmark — find and fix the failures
+domain: Cluster Setup
+minutes: 15
+source: LFS260 9.2 step 1
+---
+kube-bench is installed on cks-cp. Someone loosened the control plane node.
+
+1. Run kube-bench against the master and node targets on cks-cp.
+2. Fix these failures so that they stay fixed after a reboot:
+   - the kubelet allows anonymous requests
+   - the kubelet authorizes every request (AlwaysAllow)
+   - the API server has profiling turned on
+3. Run kube-bench again and confirm that those checks pass.

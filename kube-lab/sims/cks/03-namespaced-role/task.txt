@@ -1,0 +1,7 @@
+title: A read-only role for one user in one namespace
+domain: Cluster Hardening
+minutes: 5
+source: LFS260 9.2 step 3
+---
+Create what is needed so that user maya can list and watch pods in namespace
+prod-b, and nothing else: not get, not delete, and not in any other namespace.

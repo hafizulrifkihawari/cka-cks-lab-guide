@@ -1,0 +1,12 @@
+title: Take a verb away from a group
+domain: Cluster Hardening
+minutes: 8
+source: LFS260 9.2 step 2
+---
+In namespace prod-a, the group ops and the ServiceAccount ops-bot can create
+pods and deployments.
+
+1. Remove the create permission from both, and keep every other permission
+   they have.
+2. Test it: a user in group ops and ops-bot can still list pods, but can no
+   longer create them.

@@ -1,0 +1,11 @@
+title: Find images with critical vulnerabilities
+domain: Supply Chain Security
+minutes: 10
+source: LFS260 9.2 step 9
+---
+Trivy is installed on cks-cp. Namespace scan runs three Deployments.
+
+1. Scan the images that the pods in scan use. Do not start new containers.
+2. Delete every Deployment whose image has one or more CRITICAL
+   vulnerabilities.
+3. Write those images, one per line, into /tmp/cks-09-critical.txt.

@@ -1,0 +1,12 @@
+title: Record what a running container does
+domain: Runtime Security
+minutes: 10
+source: LFS260 9.2 step 10
+---
+Pod traced in namespace watch runs nginx on cks-cp. strace is installed on the
+node. You may use Falco or Tracee instead.
+
+1. Find the host PID of the nginx master process of pod traced.
+2. Trace its file and process system calls while you run nginx -s reload in
+   the pod. This is what a normal reload looks like.
+3. Save the trace into /tmp/cks-10-trace.txt.

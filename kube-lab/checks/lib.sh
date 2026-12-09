@@ -32,6 +32,13 @@ expect_absent() {
   else pass "$desc"; fi
 }
 
+# Every node is listed and Ready. An empty or unreachable cluster fails.
+all_nodes_ready() {
+  local out
+  out=$(kubectl get nodes --no-headers 2>/dev/null) || return 1
+  [ -n "$out" ] && ! awk '$2!="Ready"' <<<"$out" | grep -q .
+}
+
 section() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 
 # Short names for the checks

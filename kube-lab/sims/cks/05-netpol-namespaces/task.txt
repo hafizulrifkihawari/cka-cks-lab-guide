@@ -1,0 +1,14 @@
+title: NetworkPolicy across namespaces and an IP block
+domain: Microservice Vulns
+minutes: 15
+source: LFS260 9.2 step 5
+---
+Namespaces prod-a, prod-b and dev-ns each run pod web (nginx, label
+workgroup=dev). prod-a also runs pod ops (nginx, label workgroup=ops).
+The IP addresses of example.com are in ~/sim/cks-05/example-ips.txt.
+
+1. Pods with workgroup=dev in prod-a may connect to the workgroup=dev pods in
+   prod-b. Other pods in prod-a may not.
+2. No traffic from prod-a or prod-b may reach dev-ns.
+3. dev-ns must refuse traffic from the example.com addresses. Other traffic
+   from outside the cluster stays allowed.

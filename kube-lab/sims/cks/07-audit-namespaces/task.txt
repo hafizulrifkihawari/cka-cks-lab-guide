@@ -1,0 +1,16 @@
+title: Audit one namespace fully, secrets in another
+domain: Runtime Security
+minutes: 15
+source: LFS260 9.2 step 7
+---
+Turn on API server auditing on cks-cp.
+- Policy file: /etc/kubernetes/audit/cks-07-policy.yaml
+- Log file:    /var/log/kubernetes/audit/cks-07.log
+
+Rules:
+1. Log everything in namespace dev-ns at level RequestResponse.
+2. Log changes (create, update, patch, delete) to Secrets in namespace prod-a
+   at level Metadata.
+3. Log nothing else.
+
+Then create Secret probe in prod-a and find its event in the log.

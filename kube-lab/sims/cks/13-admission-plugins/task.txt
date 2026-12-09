@@ -1,0 +1,10 @@
+title: See and change the admission plugins
+domain: Cluster Hardening
+minutes: 10
+source: LFS260 9.2 step 13
+---
+1. Find the admission plugins that are turned on with a flag in the API
+   server on cks-cp. Write them, one per line, into /tmp/cks-13-enabled.txt.
+2. Turn on AlwaysPullImages.
+3. Turn off DefaultStorageClass.
+4. Prove both changes with a server-side dry run of a pod and of a PVC.

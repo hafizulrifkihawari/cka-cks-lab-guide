@@ -1,0 +1,12 @@
+title: Run a pod in the gVisor sandbox
+domain: Microservice Vulns
+minutes: 10
+source: LFS260 9.2 step 14
+---
+gVisor (runsc) is installed on every node, and containerd knows the handler
+runsc.
+
+1. Create RuntimeClass gvisor for the handler runsc.
+2. Run pod sandboxed (image nginx) in namespace sandbox with that RuntimeClass.
+3. Prove that it is sandboxed: save the output of dmesg from inside the pod
+   into /tmp/cks-14-dmesg.txt on cks-cp.

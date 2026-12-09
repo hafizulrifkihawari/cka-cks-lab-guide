@@ -1,0 +1,14 @@
+title: Audit with retention and rotation
+domain: Runtime Security
+minutes: 15
+source: LFS260 9.2 step 12
+---
+Turn on API server auditing on cks-cp.
+- Policy file: /etc/kubernetes/audit/cks-12-policy.yaml
+- Log file:    /var/log/kubernetes/audit/cks-12.log
+- Keep log files for 3 days, rotate at 50 MB, and keep at most 5 old files.
+
+Rules, in this order:
+1. Every event about Secrets: level Metadata (never log Secret bodies).
+2. ConfigMaps: level Request.
+3. Everything else: level Metadata.

@@ -1,0 +1,14 @@
+title: Detect a shell in a container with Falco
+domain: Runtime Security
+minutes: 15
+source: LFS260 9.2 step 8
+---
+Pod bait in namespace dev-ns runs on cks-cp.
+
+1. Install Falco on cks-cp with the modern eBPF driver, and start it.
+2. Open a shell in pod bait.
+3. Save the Falco alert line(s) for that shell into /tmp/cks-08-falco.txt.
+
+Stretch (no check): follow the Kubernetes audit event source page in the Falco
+docs, and make Falco alert when someone creates a ConfigMap that holds an AWS
+access key.

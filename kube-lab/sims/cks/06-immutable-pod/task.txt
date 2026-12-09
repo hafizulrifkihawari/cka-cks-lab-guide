@@ -1,0 +1,10 @@
+title: An immutable pod
+domain: System Hardening
+minutes: 8
+source: LFS260 9.2 step 6
+---
+Create pod frozen in namespace prod-b with image nginx. It must be immutable:
+- its root filesystem is read-only
+- it cannot gain more privileges than its parent process
+- it is not privileged
+The pod must still run and serve its page on port 80.

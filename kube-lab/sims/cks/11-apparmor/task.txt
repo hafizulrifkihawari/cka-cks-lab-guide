@@ -1,0 +1,12 @@
+title: Confine a container with AppArmor
+domain: System Hardening
+minutes: 15
+source: LFS260 9.2 step 11
+---
+~/sim/cks-11/writer.yaml defines pod writer. It writes a heartbeat file in
+/tmp every few seconds and reads /etc/hostname.
+
+1. Write an AppArmor profile named cks-11-guard. It must let the container do
+   its job, and deny every file write outside /tmp.
+2. Load the profile on cks-cp so that it stays loaded after a reboot.
+3. Run pod writer on cks-cp in namespace guard with that profile.
