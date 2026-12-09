@@ -20,6 +20,17 @@
         '4. RBAC — Role-Based Access Control': '11. RBAC — Role-Based Access Control',
         '5. kubeconfig Management': '13. kubeconfig Management',
         '6. CRDs & Operators': '15. CRDs and Operators'
+      },
+      // The lab moved from KinD to multipass VMs.
+      'sec-roadmap': {
+        'Set Up a Local Lab with KinD': 'Set Up a Local Lab with multipass'
+      },
+      'lab:sec-prereqs': { 'Install colima and kind': 'Install multipass and ttyd' },
+      'lab:sec-create': { 'Create the cluster': 'Build the cluster with one command' },
+      'lab:sec-addons': {
+        '1 · Calico — network + NetworkPolicy': '1 · What is already installed',
+        '3 · ingress-nginx — for the Ingress lab': '2 · ingress-nginx — for the Ingress lab (C5)',
+        '4 · Gateway API CRDs — for the Gateway lab (optional)': '3 · Gateway API CRDs — for the Gateway lab (C7)'
       }
     }
   };

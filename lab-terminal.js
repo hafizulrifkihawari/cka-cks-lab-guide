@@ -10,9 +10,9 @@
 
   var TTYD = 'http://127.0.0.1:7681/';
   var TARGETS = {
-    cka: ['cp', 'w1', 'host'],
+    cka: ['cp', 'w1', 'w2', 'host'],
     cks: ['single', 'cks-cp', 'cks-w1', 'host'],
-    sim: ['cp', 'w1', 'cks-cp', 'cks-w1', 'host']
+    sim: ['cp', 'w1', 'w2', 'cks-cp', 'cks-w1', 'host']
   };
 
   var CFG = null, SKEY = '', state = null;

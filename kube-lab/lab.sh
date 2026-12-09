@@ -2,14 +2,16 @@
 # kube-lab — one command for the kubeadm lab clusters on multipass.
 # Run on the Mac host.
 #
-#   lab.sh up [cka|cks|single]      build the cluster, join workers, take a "clean" snapshot
+#   lab.sh up [cka|cks|single] [--workers 2]
+#                                   build the cluster, join workers, take a "clean" snapshot
+#                                   (--workers 2 adds w2 to the cka profile, for Lab B)
 #   lab.sh status [profile]         VMs, IPs, nodes
 #   lab.sh snapshot <name> [profile]
 #   lab.sh restore <name> [profile] go back to a snapshot (default name: clean)
 #   lab.sh snapshots [profile]      list snapshots
 #   lab.sh check <lab-id> [profile] run checks/<lab-id>.sh against the cluster
 #   lab.sh check mock               run every mock exam check and print one score
-#   lab.sh check <lab-id> --local   run the check with your own kubectl (KinD)
+#   lab.sh check <lab-id> --local   run the check with your own kubectl context
 #   lab.sh shell [node]             open a shell on a node (default: control plane)
 #   lab.sh sim list [cka|cks]       list the exam simulation questions
 #   lab.sh sim start <id> [--fresh] set up one question, e.g. cka-07 (--fresh: restore 'clean' first)
@@ -18,16 +20,20 @@
 #   lab.sh down [profile]           delete the VMs (asks first)
 #
 # Profiles:
-#   cka     cp (4G) + w1 (2G), Kubernetes 1.34.2  — CKA labs, upgrade path to 1.35
+#   cka     cp (4G) + w1 (2G) [+ w2 (1.5G)], Kubernetes 1.34.2 — CKA labs, upgrade to 1.35
 #   cks     cks-cp (4G) + cks-w1 (2G), 1.35.2     — CKS labs
 #   single  single (4G), 1.35.2, untainted         — CKS chapter 2-3 tools
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 IMAGE=24.04
 
+# w2 is optional: it belongs to the cka profile once it exists, or when WORKERS=2.
+WORKERS=1
+
 profile_nodes() {
   case "$1" in
-    cka) echo "cp w1" ;;
+    cka)
+      if [ "$WORKERS" = 2 ] || multipass info w2 >/dev/null 2>&1; then echo "cp w1 w2"; else echo "cp w1"; fi ;;
     cks) echo "cks-cp cks-w1" ;;
     single) echo "single" ;;
     *) echo "error: unknown profile '$1' (use cka, cks or single)" >&2; exit 2 ;;
@@ -44,6 +50,7 @@ profile_version() {
 node_memory() {
   case "$1" in
     *w1) echo 2G ;;
+    w2) echo 1536M ;;
     *) echo 4G ;;
   esac
 }
@@ -77,7 +84,19 @@ EOF
 }
 
 cmd_up() {
-  local profile="${1:-cka}" node cp ip minor pkg join
+  local profile=cka node cp ip minor pkg join
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --workers) WORKERS="${2:?--workers needs 1 or 2}"; shift ;;
+      cka|cks|single) profile="$1" ;;
+      *) echo "error: unknown option '$1'" >&2; exit 2 ;;
+    esac
+    shift
+  done
+  case "$WORKERS" in 1|2) ;; *) echo "error: --workers must be 1 or 2" >&2; exit 2 ;; esac
+  if [ "$WORKERS" = 2 ] && [ "$profile" != cka ]; then
+    echo "error: --workers 2 is for the cka profile only" >&2; exit 2
+  fi
   local nodes; nodes=$(profile_nodes "$profile")
   read -r minor pkg <<<"$(profile_version "$profile")"
   cp=$(cp_of "$profile")
@@ -129,7 +148,14 @@ cmd_up() {
   copy_assets "$cp"
   multipass exec "$cp" -- kubectl get nodes -o wide
 
-  if snapshot_exists "$cp" clean; then
+  local missing=""
+  for node in $(profile_nodes "$profile"); do
+    snapshot_exists "$node" clean || missing="$missing $node"
+  done
+  if [ -n "$missing" ] && snapshot_exists "$cp" clean; then
+    echo "note:$missing has no 'clean' snapshot; 'restore clean' needs one on every node."
+    echo "      Take a new set with: lab.sh snapshot clean2 $profile, and restore clean2."
+  elif snapshot_exists "$cp" clean; then
     echo "snapshot 'clean' exists, keeping it"
   else
     take_snapshot "$profile" clean
@@ -179,7 +205,12 @@ cmd_restore() {
   local name="${1:-clean}" profile="${2:-$(detect_profile)}" node nodes cp
   nodes=$(profile_nodes "$profile")
   cp=$(cp_of "$profile")
-  snapshot_exists "$cp" "$name" || { echo "error: no snapshot '$name' on $cp" >&2; exit 1; }
+  for node in $nodes; do
+    snapshot_exists "$node" "$name" || {
+      echo "error: no snapshot '$name' on $node. Every node needs it. See: lab.sh snapshots" >&2
+      exit 1
+    }
+  done
   # shellcheck disable=SC2086
   multipass stop $nodes
   for node in $nodes; do

@@ -31,7 +31,7 @@ host_menu() {
 }
 
 case "$TARGET" in
-  cp|w1|cks-cp|cks-w1|single)
+  cp|w1|w2|cks-cp|cks-w1|single)
     if ! multipass info "$TARGET" >/dev/null 2>&1; then
       echo "VM '$TARGET' does not exist yet. Open the 'host' tab and type: up"
       exec bash -c 'read -r -p "Press Enter to close." _'

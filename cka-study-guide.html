@@ -366,26 +366,23 @@ kubectl config use-context &lt;context-name&gt;</code></pre>
     <p class="lead">Six phases from zero to exam-ready. Don't skip phases — each builds on the previous. Spend the most time on Troubleshooting and Cluster Setup.</p>
 
     <div class="callout warn"><div class="callout-title">Lab Environment Required</div>
-    Theory alone won't pass this exam. Set up a local cluster with <a href="https://minikube.sigs.k8s.io/" target="_blank">minikube</a> or <a href="https://kind.sigs.k8s.io/" target="_blank">kind</a> immediately and practice every command you read about. For kubeadm practice, use <a href="https://www.vagrantup.com/" target="_blank">Vagrant + VirtualBox</a> or cloud VMs.</div>
+    Theory alone won't pass this exam. Build the local lab cluster (below) right away, and practise every command you read about. The same VMs cover kubeadm practice.</div>
 
-    <h2>Set Up a Local Lab with KinD</h2>
-    <p><strong>KinD</strong> means "Kubernetes in Docker." It runs a full cluster where each node is a Docker container. It starts in under a minute, so it is the fastest way to practice most exam tasks. Use a <strong>multi-node</strong> config so you can practice scheduling, drains, and DaemonSets on real separate nodes.</p>
-    <pre><span class="lang">bash</span><code><span class="c"># 1. Install (needs Docker running)</span>
-brew install kind          <span class="c"># macOS; or download the binary on Linux</span>
+    <h2>Set Up a Local Lab with multipass</h2>
+    <p>Practise on a real kubeadm cluster: Ubuntu VMs with containerd and Calico, like the exam. <strong>multipass</strong> runs the VMs on your Mac, and the lab script builds the cluster with one command. Use the same cluster for every domain, from Deployments to etcd restores.</p>
+    <pre><span class="lang">bash</span><code><span class="c"># 1. Install multipass and start its daemon</span>
+brew install --cask multipass
+sudo launchctl kickstart -k system/com.canonical.multipassd
 
-<span class="c"># 2. Create a multi-node cluster from a config file</span>
-kind create cluster --name cka --config kind-config.yaml
+<span class="c"># 2. Build cp + w1 (Kubernetes 1.34.2), then check it</span>
+bash kube-lab/lab.sh up cka
+bash kube-lab/lab.sh check cluster
 
-<span class="c"># 3. Verify — you should see 1 control-plane + 2 workers</span>
-kubectl get nodes</code></pre>
-    <pre><span class="lang">yaml</span><code><span class="c"># kind-config.yaml — 1 control plane, 2 workers</span>
-<span class="k">kind</span>: <span class="t">Cluster</span>
-<span class="k">apiVersion</span>: <span class="v">kind.x-k8s.io/v1alpha4</span>
-<span class="k">nodes</span>:
-- <span class="k">role</span>: <span class="v">control-plane</span>
-- <span class="k">role</span>: <span class="v">worker</span>
-- <span class="k">role</span>: <span class="v">worker</span></code></pre>
-    <div class="callout concept"><div class="callout-title">When KinD Is Enough — and When It Is Not</div>
+<span class="c"># 3. Work on the control plane; reset any time</span>
+bash kube-lab/lab.sh shell
+bash kube-lab/lab.sh restore</code></pre>
+    <div class="callout concept"><div class="callout-title">Why Real VMs</div>
+    Container-based clusters (KinD, minikube) start faster, but their "nodes" are containers. Tasks that touch the node itself — <strong>kubeadm install, etcd snapshot/restore, kubelet debugging, static pods, cluster upgrades</strong> — behave differently there. On VMs every task behaves like the exam, and a snapshot resets the cluster in about a minute. The <a href="cka-lab-tutorial.html#sec-overview">Lab Tutorial</a> walks through every domain on this cluster.</div>
     KinD is perfect for <strong>workloads, scheduling, services, storage, RBAC, and most troubleshooting</strong>. But its "nodes" are containers, not real machines, so tasks that touch the node's own system — <strong>kubeadm install, etcd snapshot/restore, kubelet debugging, static pods, cluster upgrades</strong> — need real VMs. Use <strong>Vagrant + VirtualBox</strong> or two cloud VMs for those. Practice the Cluster-domain node tasks there; do everything else in KinD.</div>
 
     <div class="timeline">
@@ -3183,7 +3180,7 @@ u         # undo
     <h1>Practice Cases</h1>
     <p class="lead">Task-style scenarios that mirror the real exam. Read the task, solve it in your own lab first, then open the solution to check yourself. Speed matters — time each one.</p>
 
-    <div class="callout exam"><div class="callout-title">How to Use</div>Do not read the solution first. Set up the scenario in <code>kind</code> or <code>minikube</code>, solve it, then expand the answer. Aim for the time noted on each task.</div>
+    <div class="callout exam"><div class="callout-title">How to Use</div>Do not read the solution first. Set up the scenario on the lab cluster (<code>bash kube-lab/lab.sh shell</code>), solve it, then expand the answer. Aim for the time noted on each task.</div>
 
     <h2>Cluster Architecture</h2>
     <details class="pcase"><summary>Back up etcd to /opt/snap.db and verify it <span class="tag tb">~5 min</span></summary>

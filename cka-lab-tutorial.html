@@ -155,7 +155,6 @@ details.sol[open] > summary { margin-bottom:6px; }
     <h1>CKA Lab Tutorial</h1>
     <p>Build a cluster · run every case</p>
     <div class="sb-badges">
-      <span class="sbadge sbadge-b">colima + kind</span>
       <span class="sbadge sbadge-y">multipass</span>
       <span class="sbadge sbadge-g">arm64 mac</span>
     </div>
@@ -168,11 +167,11 @@ details.sol[open] > summary { margin-bottom:6px; }
   </div>
   <div class="sb-group">
     <div class="sb-group-title">Build the Lab</div>
-    <div class="nav-item" onclick="show('create')"><span class="nav-icon">🏗️</span> Create the KinD Cluster</div>
+    <div class="nav-item" onclick="show('create')"><span class="nav-icon">🏗️</span> Build the Cluster</div>
     <div class="nav-item" onclick="show('addons')"><span class="nav-icon">🔌</span> Install Add-ons</div>
   </div>
   <div class="sb-group" data-tree>
-    <div class="sb-group-title">KinD Labs</div>
+    <div class="sb-group-title">Core Labs</div>
     <div class="nav-item" onclick="show('lab-workloads')"><span class="nav-icon">📦</span> A · Workloads</div>
     <div class="nav-item" onclick="show('lab-scheduling')"><span class="nav-icon">🧭</span> B · Scheduling</div>
     <div class="nav-item" onclick="show('lab-networking')"><span class="nav-icon">🌐</span> C · Networking</div>
@@ -183,7 +182,7 @@ details.sol[open] > summary { margin-bottom:6px; }
   </div>
   <div class="sb-group" data-tree>
     <div class="sb-group-title">Cluster Internals (VMs)</div>
-    <div class="nav-item" onclick="show('vm-setup')"><span class="nav-icon">🖥️</span> Provision VMs + kubeadm</div>
+    <div class="nav-item" onclick="show('vm-setup')"><span class="nav-icon">🖥️</span> Build It by Hand (kubeadm)</div>
     <div class="nav-item" onclick="show('lab-etcd')"><span class="nav-icon">🗄️</span> G · etcd Backup/Restore</div>
     <div class="nav-item" onclick="show('lab-upgrade')"><span class="nav-icon">⬆️</span> H · Cluster Upgrade</div>
     <div class="nav-item" onclick="show('lab-static')"><span class="nav-icon">📌</span> I · Static Pods &amp; API</div>
@@ -226,14 +225,15 @@ details.sol[open] > summary { margin-bottom:6px; }
     <h1>Hands-On CKA Lab</h1>
     <p class="lead">This tutorial builds a real Kubernetes lab on your Mac, then walks you through every practice case from the CKA study guide. You run real commands, break real things, and fix them. Reading passes the time; doing passes the exam.</p>
 
-    <div class="callout concept"><div class="callout-title">Two Environments — Why</div>
-    Most cases run on <strong>KinD</strong> (Kubernetes in Docker) — it starts in a minute and needs little memory. But some Cluster-domain tasks touch a node's own operating system: <strong>kubeadm setup, etcd backup, cluster upgrade, kubelet, static pods</strong>. A KinD "node" is a container, not a machine, so those tasks want real VMs. You already have <strong>multipass</strong> for that. This split matches how the real exam clusters behave.</div>
+    <div class="callout concept"><div class="callout-title">One Environment — Real VMs</div>
+    Every lab runs on a kubeadm cluster in <strong>multipass</strong> VMs: Ubuntu 24.04, containerd and Calico, like the exam. Node tasks (kubeadm, etcd backup, upgrades, the kubelet, static pods) and app tasks run in the same place, with the same commands. A snapshot lets you reset the whole cluster in about a minute.</div>
 
     <h2>What You Will Build</h2>
     <table>
-      <tr><th>Environment</th><th>Tool</th><th>Runs which labs</th></tr>
-      <tr><td>3-node container cluster</td><td>colima + kind</td><td>A–F and J: workloads, scheduling, networking, storage, troubleshooting, RBAC, Helm and Kustomize</td></tr>
-      <tr><td>2 real Linux VMs</td><td>multipass</td><td>G–I and M: etcd, cluster upgrade 1.34 → 1.35, static pods &amp; API server, the mock exam. Some A–F steps marked <em>Runs on the VMs</em> (NFS, logs, admission plugins). Build it with one command: <code>bash kube-lab/lab.sh up cka</code></td></tr>
+      <tr><th>VM</th><th>Size</th><th>Role</th></tr>
+      <tr><td><code>cp</code></td><td>2 vCPU, 4 GB</td><td>control plane; you run the labs here</td></tr>
+      <tr><td><code>w1</code></td><td>2 vCPU, 2 GB</td><td>worker</td></tr>
+      <tr><td><code>w2</code> (optional)</td><td>2 vCPU, 1.5 GB</td><td>second worker for Lab B: <code>lab.sh up cka --workers 2</code></td></tr>
     </table>
 
     <h2>The Loop — Follow It for Every Lab</h2>
@@ -248,15 +248,17 @@ details.sol[open] > summary { margin-bottom:6px; }
     Each step has a <strong>checkbox</strong>. Tick it as you finish. Your marks are saved in this browser, so you can close the page and come back. The sidebar shows how many steps you have done per section.</div>
 
     <div class="callout warn"><div class="callout-title">Before You Start</div>
-    Budget about <strong>6 GB RAM</strong> for the KinD cluster and another <strong>4 GB</strong> if you run the VMs at the same time. Close heavy apps. You can also do the KinD labs first, tear them down, then do the VM labs.</div>
+    Budget about <strong>6 GB RAM</strong> and <strong>8–10 GB of disk</strong> for <code>cp</code> and <code>w1</code>, plus 1.5 GB RAM for <code>w2</code> in Lab B. Run one cluster at a time: stop the CKS cluster (<code>multipass stop cks-cp cks-w1</code>) before you start this one.</div>
 
     <h2>Confirmed Tool Versions</h2>
     <p>Every command in this tutorial was pinned to these current releases so the URLs work:</p>
     <table>
       <tr><th>Tool</th><th>Version</th></tr>
-      <tr><td>kind</td><td>v0.33.0</td></tr>
-      <tr><td>Calico (CNI + NetworkPolicy)</td><td>v3.32.1</td></tr>
-      <tr><td>metrics-server</td><td>v0.9.0 (latest)</td></tr>
+      <tr><td>Kubernetes (kubeadm)</td><td>1.34.2, upgrade to 1.35.2 in Lab H</td></tr>
+      <tr><td>Calico (CNI + NetworkPolicy)</td><td>v3.33.1</td></tr>
+      <tr><td>metrics-server</td><td>v0.9.1</td></tr>
+      <tr><td>local-path-provisioner</td><td>v0.0.38</td></tr>
+      <tr><td>MetalLB</td><td>v0.16.2</td></tr>
       <tr><td>ingress-nginx</td><td>controller-v1.15.1</td></tr>
       <tr><td>Gateway API CRDs</td><td>v1.6.1</td></tr>
     </table>
@@ -264,123 +266,104 @@ details.sol[open] > summary { margin-bottom:6px; }
 
   <!-- ================= PREREQS ================= -->
   <div class="section" id="sec-prereqs">
-    <h1>Prerequisites &amp; Install <span class="envtag env-kind">KinD</span></h1>
-    <p class="lead">You already have <code>kubectl</code>, <code>helm</code>, and <code>multipass</code>. You still need a container engine and <code>kind</code>. On Apple Silicon, <strong>colima</strong> is the simplest free engine.</p>
+    <h1>Prerequisites &amp; Install <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">Every lab runs on real Ubuntu VMs made by <strong>multipass</strong>. You need multipass, and ttyd if you want the terminal inside this page. Nothing else: no Docker engine and no KinD.</p>
 
-    <h3>Install colima and kind</h3>
-    <pre><span class="lang">bash</span><code><span class="c"># Install the container engine and kind (kubectl + helm already present)</span>
-brew install colima kind
+    <h3>Install multipass and ttyd</h3>
+    <pre><span class="lang">bash</span><code>brew install --cask multipass        <span class="c"># skip if multipass is already installed</span>
+brew install ttyd                    <span class="c"># optional: the in-page terminal</span>
 
-<span class="c"># Start colima with enough room for a 3-node cluster</span>
-colima start --cpu 4 --memory 6 --disk 40
-
-<span class="c"># Confirm the Docker engine is up and kind can see it</span>
-docker info | grep -i "server version"
-kind version</code></pre>
+<span class="c"># Start the multipass daemon (once per boot), then confirm it answers</span>
+sudo launchctl kickstart -k system/com.canonical.multipassd
+multipass version
+multipass list</code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    <code>docker info</code> prints a Server Version with no error. <code>kind version</code> prints <code>v0.33.0</code> or newer. If <code>docker</code> says "cannot connect", colima is not started — run <code>colima start</code>.</div>
+    <code>multipass list</code> prints a header (or your VMs) with no socket error. <code>multipass version</code> prints <code>1.16</code> or newer.</div>
 
-    <div class="callout concept"><div class="callout-title">What colima Does</div>
-    colima runs a small Linux VM and a Docker engine inside it. <code>kind</code> then creates Kubernetes "nodes" as Docker containers in that engine. So the chain is: <strong>colima (Linux VM) → Docker → kind node containers → Kubernetes</strong>. When you stop colima, the whole lab pauses; start it again and the cluster returns.</div>
+    <div class="callout concept"><div class="callout-title">Why VMs for Everything</div>
+    The exam clusters are kubeadm clusters on real machines. On a VM you can stop the kubelet, edit static pod manifests, back up etcd and upgrade nodes, exactly as in the exam. One environment also means one set of commands and one place to look when something breaks.</div>
 
-    <div class="callout warn"><div class="callout-title">If You Use Docker Desktop Instead</div>
-    Docker Desktop also works. Start it, skip <code>colima</code>, and give it 6 GB in Settings → Resources. Everything else in this tutorial is identical.</div>
+    <div class="callout warn"><div class="callout-title">Resources</div>
+    The cluster needs about <strong>6 GB RAM</strong> (cp 4 GB + w1 2 GB) and <strong>8–10 GB of disk</strong>. Lab B adds an optional third VM, <code>w2</code> (1.5 GB RAM, about 4 GB of disk). Snapshots add disk only for the blocks that change after them.</div>
   </div>
 
   <!-- ================= CREATE CLUSTER ================= -->
   <div class="section" id="sec-create">
-    <h1>Create the KinD Cluster <span class="envtag env-kind">KinD</span></h1>
-    <p class="lead">You build a 3-node cluster (1 control plane + 2 workers). You turn off the default network plugin so you can install Calico — the default plugin does not enforce NetworkPolicy, and you need that for the networking lab.</p>
+    <h1>Build the Cluster <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">One command builds a two-node kubeadm cluster: Kubernetes 1.34.2, containerd, Calico, metrics-server and a default StorageClass. Then it takes a snapshot named <code>clean</code>, so any lab can start from a fresh cluster.</p>
 
-    <h3>Write the cluster config</h3>
-    <p>Save this as <code>kind-config.yaml</code>:</p>
-    <pre><span class="lang">yaml</span><code><span class="k">kind</span>: <span class="t">Cluster</span>
-<span class="k">apiVersion</span>: <span class="v">kind.x-k8s.io/v1alpha4</span>
-<span class="k">networking</span>:
-  <span class="k">disableDefaultCNI</span>: <span class="t">true</span>       <span class="c"># turn off kindnet, so Calico can enforce NetworkPolicy</span>
-  <span class="k">podSubnet</span>: <span class="v">"192.168.0.0/16"</span>   <span class="c"># matches Calico's default range</span>
-<span class="k">nodes</span>:
-- <span class="k">role</span>: <span class="v">control-plane</span>
-  <span class="k">kubeadmConfigPatches</span>:
-  - |
-    kind: InitConfiguration
-    nodeRegistration:
-      kubeletExtraArgs:
-        node-labels: "ingress-ready=true"   <span class="c"># lets ingress-nginx schedule here</span>
-  <span class="k">extraPortMappings</span>:              <span class="c"># expose 80/443 on your Mac for Ingress</span>
-  - <span class="k">containerPort</span>: <span class="n">80</span>
-    <span class="k">hostPort</span>: <span class="n">80</span>
-    <span class="k">protocol</span>: <span class="v">TCP</span>
-  - <span class="k">containerPort</span>: <span class="n">443</span>
-    <span class="k">hostPort</span>: <span class="n">443</span>
-    <span class="k">protocol</span>: <span class="v">TCP</span>
-- <span class="k">role</span>: <span class="v">worker</span>
-- <span class="k">role</span>: <span class="v">worker</span></code></pre>
-
-    <h3>Create the cluster</h3>
-    <pre><span class="lang">bash</span><code>kind create cluster --name cka --config kind-config.yaml
-
-<span class="c"># kubectl is pointed at the new cluster automatically</span>
-kubectl config current-context     <span class="c"># kind-cka</span>
-kubectl get nodes</code></pre>
-    <div class="callout warn"><div class="callout-title">Nodes Show NotReady — That Is Expected</div>
-    You disabled the default CNI, so nodes stay <code>NotReady</code> until you install Calico on the next page. Do not panic — this is by design.</div>
+    <h3>Build the cluster with one command</h3>
+    <pre><span class="lang">bash</span><code>bash kube-lab/lab.sh up cka            <span class="c"># about 10 minutes the first time</span>
+bash kube-lab/lab.sh check cluster     <span class="c"># PASS/FAIL health checks</span></code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    <code>kubectl get nodes</code> lists three nodes: <code>cka-control-plane</code>, <code>cka-worker</code>, <code>cka-worker2</code>. Status is <code>NotReady</code> for now.</div>
+    The check prints <code>All 6 checks passed</code>. <code>multipass list</code> shows <code>cp</code> and <code>w1</code> Running.</div>
 
-    <div class="callout tip"><div class="callout-title">See the Node Containers</div>
-    Run <code>docker ps</code>. Each Kubernetes node is a Docker container. You will use <code>docker exec</code> into these later to explore etcd and static pods — a trick the real exam does not need, but great for learning.</div>
+    <h3>Work on the control plane</h3>
+    <p>Run the lab commands on <code>cp</code>. It has <code>kubectl</code>, the alias <code>k</code>, bash completion and <code>$do</code> (<code>--dry-run=client -o yaml</code>), the same as the exam terminal.</p>
+    <pre><span class="lang">bash</span><code>bash kube-lab/lab.sh shell             <span class="c"># a shell on cp (or: lab.sh shell w1)</span>
+kubectl get nodes -o wide</code></pre>
+    <div class="callout tip"><div class="callout-title">Terminal in This Page</div>
+    Run <code>./start.sh</code> from the repo folder. Then click <strong>⌨ Terminal</strong> (or press <code>Ctrl+`</code>) for a shell on <code>cp</code>, <code>w1</code> or <code>w2</code>, next to the instructions.</div>
+    <div class="callout warn"><div class="callout-title">Run kubectl on cp, Not on Your Mac</div>
+    Your Mac's kubeconfig may hold other clusters, such as work clusters. Running the labs on <code>cp</code> keeps every command on the lab cluster.</div>
+
+    <h3>Add a second worker for Lab B (optional)</h3>
+    <p>Lab B moves pods between two workers: node affinity, taints, preemption and draining under a PodDisruptionBudget. Add <code>w2</code> only when you reach it.</p>
+    <pre><span class="lang">bash</span><code>bash kube-lab/lab.sh up cka --workers 2
+bash kube-lab/lab.sh snapshot clean2      <span class="c"># a reset point that includes w2</span></code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>kubectl get nodes</code> lists <code>cp</code>, <code>w1</code> and <code>w2</code>, all Ready. After that, reset with <code>lab.sh restore clean2</code>. The old <code>clean</code> snapshot has no <code>w2</code>.</div>
   </div>
 
   <!-- ================= ADDONS ================= -->
   <div class="section" id="sec-addons">
-    <h1>Install Add-ons <span class="envtag env-kind">KinD</span></h1>
-    <p class="lead">A bare cluster cannot run every lab. Install four add-ons, each for a clear reason. Do Calico first — it makes the nodes Ready.</p>
+    <h1>Install Add-ons <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead"><code>lab.sh up</code> already installed what most labs need. Add the others only when a lab asks for them.</p>
 
-    <h3>1 · Calico — network + NetworkPolicy</h3>
-    <p>Calico gives pods a network and, unlike the default plugin, <strong>enforces NetworkPolicy</strong>. The networking lab needs this.</p>
-    <pre><span class="lang">bash</span><code>kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.32.1/manifests/calico.yaml
-
-<span class="c"># Wait until Calico is running, then nodes turn Ready</span>
-kubectl -n kube-system rollout status ds/calico-node --timeout=180s
-kubectl get nodes</code></pre>
+    <h3>1 · What is already installed</h3>
+    <pre><span class="lang">bash</span><code>kubectl -n kube-system get ds calico-node                  <span class="c"># pod network + NetworkPolicy</span>
+kubectl top nodes                                          <span class="c"># metrics-server, for HPA and QoS</span>
+kubectl get sc                                             <span class="c"># local-path is the default StorageClass</span></code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    All three nodes now show <code>Ready</code>. <code>kubectl get pods -n kube-system | grep calico</code> shows <code>calico-node</code> pods Running.</div>
+    <code>calico-node</code> runs on every node, <code>kubectl top nodes</code> prints numbers, and <code>local-path</code> is marked <code>(default)</code>.</div>
 
-    <h3>2 · metrics-server — for HPA, QoS, and <code>kubectl top</code></h3>
-    <p>metrics-server collects CPU/memory usage. Without it, HPA shows <code>&lt;unknown&gt;</code> and <code>kubectl top</code> fails. On kind you must add one flag, because kind's kubelet uses a self-signed certificate.</p>
-    <pre><span class="lang">bash</span><code>kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
-
-<span class="c"># kind fix: trust the kubelet's self-signed cert</span>
-kubectl -n kube-system patch deployment metrics-server --type=json \
-  -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
-
-kubectl -n kube-system rollout status deploy/metrics-server --timeout=120s</code></pre>
+    <h3>2 · ingress-nginx — for the Ingress lab (C5)</h3>
+    <pre><span class="lang">bash</span><code>kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/baremetal/deploy.yaml
+kubectl -n ingress-nginx rollout status deploy/ingress-nginx-controller --timeout=180s
+kubectl -n ingress-nginx get svc ingress-nginx-controller      <span class="c"># note the NodePort for port 80</span></code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    After about a minute, <code>kubectl top nodes</code> prints CPU and memory numbers instead of an error.</div>
+    The controller is Running, and its Service is a <code>NodePort</code>. Ingress traffic enters on that port on any node IP.</div>
 
-    <h3>3 · ingress-nginx — for the Ingress lab</h3>
-    <pre><span class="lang">bash</span><code>kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/kind/deploy.yaml
-
-kubectl -n ingress-nginx rollout status deploy/ingress-nginx-controller --timeout=180s</code></pre>
-    <div class="callout verify"><div class="callout-title">Verify</div>
-    <code>kubectl get pods -n ingress-nginx</code> shows the controller Running. Because of the port mappings, an Ingress on host <code>localhost</code> will answer on your Mac.</div>
-
-    <h3>4 · Gateway API CRDs — for the Gateway lab (optional)</h3>
-    <p>The Gateway API objects are CustomResourceDefinitions. Install the standard set. This alone satisfies the "install the CRDs a Gateway needs" case.</p>
+    <h3>3 · Gateway API CRDs — for the Gateway lab (C7)</h3>
     <pre><span class="lang">bash</span><code>kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.1/standard-install.yaml
-
 kubectl get crd | grep gateway.networking.k8s.io</code></pre>
-    <div class="callout info"><div class="callout-title">Controller Optional</div>
-    CRDs let you <em>create</em> Gateway and HTTPRoute objects and see them accepted. To actually route traffic you also need a controller (for example nginx-gateway-fabric via Helm). That is heavier; the CRD step is enough to practice the exam task.</div>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    CRDs such as <code>gateways.gateway.networking.k8s.io</code> and <code>httproutes.gateway.networking.k8s.io</code> exist. Lab C7 installs a controller that uses them.</div>
 
-    <div class="callout tip"><div class="callout-title">Storage Is Already Here</div>
-    kind ships a default StorageClass named <code>standard</code>. Run <code>kubectl get sc</code> — you use it in the storage lab. No install needed.</div>
+    <h3>4 · MetalLB — LoadBalancer IPs (C6, C7)</h3>
+    <pre><span class="lang">bash</span><code>kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/v0.16.2/config/manifests/metallb-native.yaml
+kubectl -n metallb-system rollout status deploy/controller --timeout=180s
+
+<span class="c"># Hand out 11 addresses at the top of the VM network</span>
+NET=$(hostname -I | awk '{print $1}'); NET=${NET%.*}
+cat &lt;&lt;EOF | kubectl apply -f -
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata: { name: lab-pool, namespace: metallb-system }
+spec:
+  addresses: [ "$NET.240-$NET.250" ]
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata: { name: lab-l2, namespace: metallb-system }
+EOF</code></pre>
+    <div class="callout verify"><div class="callout-title">Verify</div>
+    <code>kubectl get ipaddresspool -n metallb-system</code> shows <code>lab-pool</code>. If the apply says the webhook is not ready, wait 20 seconds and run it again.</div>
   </div>
 
   <!-- ================= LAB A WORKLOADS ================= -->
   <div class="section" id="sec-lab-workloads">
-    <h1>Lab A · Workloads <span class="envtag env-kind">KinD</span></h1>
+    <h1>Lab A · Workloads <span class="envtag env-vm">VMs</span></h1>
     <p class="lead">Deployments, rolling updates, sidecars, health probes, and autoscaling. Create a scratch namespace first, then work inside it.</p>
     <pre><span class="lang">bash</span><code>kubectl create namespace lab
 kubectl config set-context --current --namespace=lab</code></pre>
@@ -499,7 +482,7 @@ kubectl get cronjob nap</code></pre>
     <div class="callout concept"><div class="callout-title">The Point</div>
     A Job retries a pod until it succeeds. <code>restartPolicy</code> must be <code>Never</code> or <code>OnFailure</code>. A CronJob only creates Jobs. The five fields are minute, hour, day of month, month, day of week.</div>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    <code>kubectl get job batch</code> shows <code>6/6</code>. <code>kubectl get cronjob nap</code> shows the schedule <code>30 14 * * 1</code>. Run <code>bash kube-lab/lab.sh check A5</code> on the VMs, or add <code>--local</code> on KinD.</div>
+    <code>kubectl get job batch</code> shows <code>6/6</code>. <code>kubectl get cronjob nap</code> shows the schedule <code>30 14 * * 1</code>. Run <code>bash kube-lab/lab.sh check A5</code>.</div>
 
     <h3>A6 · ReplicaSet — orphan and adopt pods</h3>
     <p><strong>Task:</strong> See how a ReplicaSet owns pods through labels only.</p>
@@ -652,12 +635,14 @@ kubectl delete crd backups.lab.example.com --ignore-not-found</code></pre>
 
   <!-- ================= LAB B SCHEDULING ================= -->
   <div class="section" id="sec-lab-scheduling">
-    <h1>Lab B · Scheduling &amp; Resource Control <span class="envtag env-kind">KinD</span></h1>
+    <h1>Lab B · Scheduling &amp; Resource Control <span class="envtag env-vm">VMs</span></h1>
     <p class="lead">Steer where pods run and how resources are shared: affinity, taints, priority/preemption, QoS, quotas, and disruption budgets. Stay in the <code>lab</code> namespace.</p>
+    <div class="callout warn"><div class="callout-title">Needs Two Workers</div>
+    B1, B2, B3 and B6 move pods between <code>w1</code> and <code>w2</code>. Add <code>w2</code> first: <code>bash kube-lab/lab.sh up cka --workers 2</code>. Remove it after Lab B to free 1.5 GB: <code>multipass delete --purge w2</code>, then <code>kubectl delete node w2</code>.</div>
 
     <h3>B1 · Node affinity — pin to a labelled node</h3>
     <pre><span class="lang">bash</span><code><span class="c"># Label one worker as SSD</span>
-kubectl label node cka-worker disktype=ssd
+kubectl label node w1 disktype=ssd
 
 cat &lt;&lt;'EOF' | kubectl apply -f -
 apiVersion: v1
@@ -675,11 +660,11 @@ spec:
 EOF
 kubectl get pod ssd-pod -o wide</code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    <code>kubectl get pod ssd-pod -o wide</code> shows it scheduled on <code>cka-worker</code> (the SSD node), never <code>cka-worker2</code>.</div>
+    <code>kubectl get pod ssd-pod -o wide</code> shows it scheduled on <code>w1</code> (the SSD node), never <code>w2</code>.</div>
 
     <h3>B2 · Taints and tolerations</h3>
     <pre><span class="lang">bash</span><code><span class="c"># Repel pods from worker2</span>
-kubectl taint node cka-worker2 tier=critical:NoSchedule
+kubectl taint node w2 tier=critical:NoSchedule
 
 <span class="c"># A pod without the toleration will avoid worker2; add one to allow it</span>
 cat &lt;&lt;'EOF' | kubectl apply -f -
@@ -689,14 +674,14 @@ metadata: { name: tolerant }
 spec:
   tolerations:
   - { key: tier, operator: Equal, value: critical, effect: NoSchedule }
-  nodeName: cka-worker2
+  nodeName: w2
   containers:
   - { name: app, image: nginx }
 EOF
 kubectl get pod tolerant -o wide
-kubectl taint node cka-worker2 tier=critical:NoSchedule-   # remove the taint</code></pre>
+kubectl taint node w2 tier=critical:NoSchedule-   # remove the taint</code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    The tolerant pod runs on <code>cka-worker2</code>. A pod without the toleration stays off it.</div>
+    The tolerant pod runs on <code>w2</code>. A pod without the toleration stays off it.</div>
 
     <h3>B3 · PriorityClass and preemption</h3>
     <p><strong>Task:</strong> Fill one node with low-priority pods, then schedule a high-priority pod that must evict one to fit.</p>
@@ -704,9 +689,9 @@ kubectl taint node cka-worker2 tier=critical:NoSchedule-   # remove the taint</c
 kubectl create priorityclass high --value=100000
 
 <span class="c"># Find a worker's allocatable CPU so you can fill it</span>
-kubectl describe node cka-worker | grep -A5 Allocatable
+kubectl describe node w1 | grep -A5 Allocatable
 
-<span class="c"># Fill cka-worker with low-priority pods (tune replicas/cpu to exceed allocatable)</span>
+<span class="c"># Fill w1 with low-priority pods (tune replicas/cpu to exceed allocatable)</span>
 cat &lt;&lt;'EOF' | kubectl apply -f -
 apiVersion: apps/v1
 kind: Deployment
@@ -718,13 +703,13 @@ spec:
     metadata: { labels: { app: filler } }
     spec:
       priorityClassName: low
-      nodeSelector: { disktype: ssd }        # pin all to cka-worker
+      nodeSelector: { disktype: ssd }        # pin all to w1
       containers:
       - name: c
         image: nginx
         resources: { requests: { cpu: "500m" } }
 EOF</code></pre>
-    <pre><span class="lang">bash</span><code><span class="c"># Now a high-priority pod that also needs cka-worker — it preempts a filler</span>
+    <pre><span class="lang">bash</span><code><span class="c"># Now a high-priority pod that also needs w1 — it preempts a filler</span>
 cat &lt;&lt;'EOF' | kubectl apply -f -
 apiVersion: v1
 kind: Pod
@@ -773,9 +758,9 @@ kubectl create pdb web-pdb --selector=app=web --min-available=2
 
 <span class="c"># Find which worker holds web pods, then drain it</span>
 kubectl get pods -l app=web -o wide
-kubectl drain cka-worker2 --ignore-daemonsets --delete-emptydir-data
+kubectl drain w2 --ignore-daemonsets --delete-emptydir-data
 kubectl get pdb web-pdb
-kubectl uncordon cka-worker2     <span class="c"># bring the node back after</span></code></pre>
+kubectl uncordon w2     <span class="c"># bring the node back after</span></code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
     The drain evicts web pods one at a time and never drops below 2 available. <code>kubectl get pdb</code> shows ALLOWED DISRUPTIONS. If the app had only 2 replicas, the drain would block — that is the PDB protecting you.</div>
 
@@ -811,12 +796,12 @@ kubectl delete deploy filler web --ignore-not-found
 kubectl delete pdb web-pdb --ignore-not-found
 kubectl delete priorityclass low high --ignore-not-found
 kubectl delete ns quota-demo --ignore-not-found
-kubectl label node cka-worker disktype-    </code></pre>
+kubectl label node w1 disktype-    </code></pre>
   </div>
 
   <!-- ================= LAB C NETWORKING ================= -->
   <div class="section" id="sec-lab-networking">
-    <h1>Lab C · Services &amp; Networking <span class="envtag env-kind">KinD</span></h1>
+    <h1>Lab C · Services &amp; Networking <span class="envtag env-vm">VMs</span></h1>
     <p class="lead">Services, Endpoints, DNS, NetworkPolicy, and Ingress. NetworkPolicy is enforced because you installed Calico.</p>
 
     <h3>C1 · Expose a Deployment and confirm Endpoints</h3>
@@ -882,6 +867,7 @@ kubectl -n netpol exec frontend -- nslookup backend.netpol.svc.cluster.local</co
     Both lookups return the Service ClusterIP. This proves the FQDN pattern <code>&lt;svc&gt;.&lt;ns&gt;.svc.cluster.local</code>.</div>
 
     <h3>C5 · Ingress</h3>
+    <p>Needs ingress-nginx (Add-ons step 2).</p>
     <pre><span class="lang">bash</span><code>kubectl create deployment site --image=nginx
 kubectl expose deployment site --port=80
 cat &lt;&lt;'EOF' | kubectl apply -f -
@@ -898,9 +884,12 @@ spec:
         backend: { service: { name: site, port: { number: 80 } } }
 EOF
 sleep 5
-curl -s http://localhost/ | grep -i "welcome to nginx"</code></pre>
+HTTP=$(kubectl -n ingress-nginx get svc ingress-nginx-controller -o jsonpath='{.spec.ports[?(@.name=="http")].nodePort}')
+NODE=$(kubectl get node w1 -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
+curl -s "http://$NODE:$HTTP/" | grep -i "welcome to nginx"
+echo "From your Mac: curl http://$NODE:$HTTP/"</code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    <code>curl http://localhost/</code> returns the nginx welcome page — traffic went from your Mac, through the mapped port, to ingress-nginx, to the Service, to a pod.</div>
+    The curl returns the nginx welcome page: traffic went to a node's NodePort, to ingress-nginx, to the Service, to a pod. The same URL works from your Mac.</div>
 
     <h3>C6 · NodePort and LoadBalancer Services</h3>
     <p><strong>Task:</strong> Reach a Deployment from outside the cluster, first with a NodePort, then with a LoadBalancer.</p>
@@ -908,24 +897,21 @@ curl -s http://localhost/ | grep -i "welcome to nginx"</code></pre>
 kubectl expose deployment lb-web --port=80 --type=NodePort
 kubectl get svc lb-web        <span class="c"># PORT(S) shows 80:3xxxx/TCP</span>
 
-<span class="c"># The NodePort opens on every node. On the VMs, reach it from the Mac:</span>
-<span class="c">#   curl http://$(multipass info w1 | awk '/IPv4/{print $2}'):&lt;node-port&gt;</span>
-<span class="c"># On KinD the nodes are containers, so test from inside a node:</span>
+<span class="c"># The NodePort opens on every node, so any node IP works</span>
 NODEPORT=$(kubectl get svc lb-web -o jsonpath='{.spec.ports[0].nodePort}')
-docker exec cka-worker curl -s "localhost:$NODEPORT" | grep -i title</code></pre>
-    <pre><span class="lang">bash</span><code><span class="c"># Change the type. Without a cloud provider, EXTERNAL-IP stays &lt;pending&gt;.</span>
+NODE=$(kubectl get node w1 -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
+curl -s "http://$NODE:$NODEPORT/" | grep -i title</code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># Change the type. Without a load balancer controller, EXTERNAL-IP stays &lt;pending&gt;.</span>
 kubectl patch svc lb-web -p '{"spec":{"type":"LoadBalancer"}}'
 kubectl get svc lb-web</code></pre>
-    <pre><span class="lang">bash</span><code><span class="c"># KinD only: cloud-provider-kind plays the cloud. Run it in a second terminal.</span>
-brew install cloud-provider-kind
-sudo cloud-provider-kind</code></pre>
-    <pre><span class="lang">bash</span><code>kubectl get svc lb-web --watch     <span class="c"># EXTERNAL-IP fills in</span>
-docker ps --filter name=kindccm --format '{{.Names}} {{.Ports}}'
-curl -s http://localhost:&lt;host-port-from-above&gt; | grep -i title</code></pre>
+    <pre><span class="lang">bash</span><code><span class="c"># Install MetalLB (Add-ons step 4), then watch the address arrive</span>
+kubectl get svc lb-web --watch          <span class="c"># Ctrl-C when EXTERNAL-IP is set</span>
+LB=$(kubectl get svc lb-web -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+curl -s "http://$LB/" | grep -i title</code></pre>
     <div class="callout concept"><div class="callout-title">The Point</div>
-    Each type builds on the one before. A LoadBalancer Service also has a NodePort and a ClusterIP. The <code>&lt;pending&gt;</code> external IP is not an error in the Service. It means no controller gives out load balancer addresses. On the VMs, MetalLB does that job.</div>
+    Each type builds on the one before. A LoadBalancer Service also has a NodePort and a ClusterIP. The <code>&lt;pending&gt;</code> external IP is not an error in the Service. It means no controller gives out load balancer addresses. In a cloud, the cloud provider does that job; here MetalLB does.</div>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    The NodePort request returns <code>&lt;title&gt;Welcome to nginx!&lt;/title&gt;</code>. With cloud-provider-kind running, <code>EXTERNAL-IP</code> is no longer <code>&lt;pending&gt;</code>.</div>
+    The NodePort request returns <code>&lt;title&gt;Welcome to nginx!&lt;/title&gt;</code>. With MetalLB, <code>EXTERNAL-IP</code> is an address from <code>lab-pool</code>, and it serves the same page, also from your Mac.</div>
 
     <h3>C7 · Gateway API — route traffic with an HTTPRoute</h3>
     <p><strong>Task:</strong> Install a Gateway controller, create a Gateway, and route <code>/</code> to a Service. Ingress-nginx is retired, so Gateway API is the path forward. Install the CRDs first (Add-ons step 4).</p>
@@ -974,7 +960,7 @@ kill %1</code></pre>
     <div class="callout concept"><div class="callout-title">Three Roles, Three Objects</div>
     The platform team owns the <strong>GatewayClass</strong> (which controller). The cluster operator owns the <strong>Gateway</strong> (which ports and hosts). The app team owns the <strong>HTTPRoute</strong> (which path goes to which Service). Ingress packs all three into one object.</div>
     <div class="callout verify"><div class="callout-title">Verify</div>
-    <code>Host: site.lab</code> returns the nginx title. <code>Host: other.lab</code> returns <code>404</code>, because no HTTPRoute matches that host. <code>PROGRAMMED</code> stays <code>False</code> on KinD unless cloud-provider-kind (C6) is running: Envoy Gateway exposes each Gateway with a LoadBalancer Service, and the Gateway counts as programmed only when that Service has an address. Routing through the port-forward works either way.</div>
+    <code>Host: site.lab</code> returns the nginx title. <code>Host: other.lab</code> returns <code>404</code>, because no HTTPRoute matches that host. <code>PROGRAMMED</code> turns <code>True</code> when MetalLB (Add-ons step 4) gives the Envoy Service an address; without MetalLB it stays <code>False</code>. Envoy Gateway exposes each Gateway with a LoadBalancer Service. Routing through the port-forward works either way.</div>
 
     <h4>Clean up Lab C</h4>
     <pre><span class="lang">bash</span><code>kubectl delete deploy web site --ignore-not-found
@@ -989,7 +975,7 @@ kubectl delete gateway lab-gw --ignore-not-found</code></pre>
 
   <!-- ================= LAB D STORAGE ================= -->
   <div class="section" id="sec-lab-storage">
-    <h1>Lab D · Storage <span class="envtag env-kind">KinD</span></h1>
+    <h1>Lab D · Storage <span class="envtag env-vm">VMs</span></h1>
     <p class="lead">The admin/developer contract: a PV offers storage, a PVC claims it, a pod mounts the claim. Then dynamic provisioning with the default StorageClass.</p>
 
     <h3>D1 · Static PV + PVC + pod</h3>
@@ -1031,7 +1017,7 @@ kubectl -n lab exec uses-pvc -- sh -c "echo hello > /data/f &amp;&amp; cat /data
     The PVC STATUS is <code>Bound</code>. The pod starts and writes/reads <code>/data/f</code>.</div>
 
     <h3>D2 · Dynamic provisioning (default StorageClass)</h3>
-    <pre><span class="lang">bash</span><code>kubectl get sc     <span class="c"># 'standard' is the default on kind</span>
+    <pre><span class="lang">bash</span><code>kubectl get sc     <span class="c"># 'local-path' is the default here</span>
 cat &lt;&lt;'EOF' | kubectl apply -f -
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -1045,7 +1031,7 @@ kubectl -n lab get pvc pvc-dynamic</code></pre>
     A PV is created automatically and the PVC becomes <code>Bound</code> with no PV made by hand. That is dynamic provisioning.</div>
 
     <div class="callout warn"><div class="callout-title">Honest Limit — PVC Expansion</div>
-    The guide's "expand a PVC 2Gi → 5Gi" case needs a StorageClass with <code>allowVolumeExpansion: true</code> and a driver that supports it. kind's default <code>local-path</code> provisioner does <strong>not</strong> support online expansion, so this one case cannot be fully completed on kind. Practice the concept here (patch the PVC size and read the error), and do the real expansion on a cloud cluster or a CSI driver that supports it. The command to know is: <code>kubectl patch pvc &lt;name&gt; -p '{"spec":{"resources":{"requests":{"storage":"5Gi"}}}}'</code>.</div>
+    The guide's "expand a PVC 2Gi → 5Gi" case needs a StorageClass with <code>allowVolumeExpansion: true</code> and a driver that supports it. The default <code>local-path</code> provisioner does <strong>not</strong> support online expansion, so this one case cannot be fully completed here. Practice the concept here (patch the PVC size and read the error), and do the real expansion on a cloud cluster or a CSI driver that supports it. The command to know is: <code>kubectl patch pvc &lt;name&gt; -p '{"spec":{"resources":{"requests":{"storage":"5Gi"}}}}'</code>.</div>
 
     <h3>D3 · ConfigMap and Secret — as files and as variables</h3>
     <p><strong>Task:</strong> Give one pod settings from a ConfigMap and a password from a Secret. Mount each as files and read one key as a variable.</p>
@@ -1159,7 +1145,7 @@ kubectl delete ns small --ignore-not-found</code></pre>
 
   <!-- ================= LAB E TROUBLESHOOTING ================= -->
   <div class="section" id="sec-lab-trouble">
-    <h1>Lab E · Troubleshooting <span class="envtag env-kind">KinD</span></h1>
+    <h1>Lab E · Troubleshooting <span class="envtag env-vm">VMs</span></h1>
     <p class="lead">Break things on purpose and fix them. This is 30% of the exam — practice the reflexes.</p>
 
     <h3>E1 · CrashLoopBackOff — find the cause</h3>
@@ -1183,23 +1169,30 @@ kubectl debug distroless -it --image=busybox --target=distroless -- sh -c "ps; l
     <p>Break a Service selector, confirm empty Endpoints, fix it — same drill as Lab C2. On the exam, a "app can't reach app" task is almost always a label/selector mismatch or wrong namespace.</p>
 
     <h3>E4 · Simulate a NotReady node and recover</h3>
-    <pre><span class="lang">bash</span><code><span class="c"># Stop the kubelet inside a worker's container — the node goes NotReady</span>
-docker exec cka-worker2 systemctl stop kubelet
-sleep 20
-kubectl get nodes                       <span class="c"># cka-worker2 = NotReady</span>
+    <pre><span class="lang">bash</span><code><span class="c"># On w1 (bash kube-lab/lab.sh shell w1): stop the kubelet</span>
+sudo systemctl stop kubelet
 
-<span class="c"># Recover: start the kubelet again</span>
-docker exec cka-worker2 systemctl start kubelet
+<span class="c"># On cp: wait for the node controller to notice (about 40 seconds)</span>
+sleep 45
+kubectl get nodes                       <span class="c"># w1 = NotReady</span>
+kubectl describe node w1 | grep -A6 Conditions
+
+<span class="c"># On w1: find the cause, then fix it</span>
+systemctl status kubelet --no-pager | head -5
+sudo journalctl -u kubelet -n 5 --no-pager
+sudo systemctl start kubelet
+
+<span class="c"># On cp</span>
 sleep 15
 kubectl get nodes                       <span class="c"># back to Ready</span></code></pre>
     <div class="callout concept"><div class="callout-title">Why This Mirrors the Exam</div>
-    On a real node you would run <code>systemctl status kubelet</code> and <code>journalctl -u kubelet</code> to diagnose, then restart it. Here you drive the kubelet through <code>docker exec</code> because the node is a container — but the fix (restart kubelet) is exactly the same.</div>
+    The exam's NotReady node is a real machine. You open a shell on it, read <code>systemctl status kubelet</code> and <code>journalctl -u kubelet</code>, fix the cause, and start the kubelet. The conditions say <code>Kubelet stopped posting node status</code>, which points at the kubelet, not the network.</div>
     <div class="callout verify"><div class="callout-title">Verify</div>
     The node flips NotReady → Ready as you stop and start the kubelet.</div>
 
     <h3>E5 · Where the logs are</h3>
     <div class="callout info"><div class="callout-title">Runs on the VMs</div>
-    On KinD, prefix the node commands with <code>docker exec cka-control-plane</code>. On the VMs, run them in the <code>cp</code> terminal.</div>
+    Run them in the <code>cp</code> terminal. For a worker's own logs, open <code>bash kube-lab/lab.sh shell w1</code>.</div>
     <p><strong>Task:</strong> Find each log source the exam expects you to know. Fill in the table below as you go.</p>
     <pre><span class="lang">bash</span><code><span class="c"># 1. The kubelet and containerd are systemd services</span>
 systemctl status kubelet --no-pager | head -5
@@ -1239,8 +1232,8 @@ kubectl top pods -A --sort-by=memory | head</code></pre>
 
   <!-- ================= LAB F RBAC ================= -->
   <div class="section" id="sec-lab-rbac">
-    <h1>Lab F · RBAC &amp; API Access <span class="envtag env-kind">KinD</span></h1>
-    <p class="lead">Grant a subject exactly the access it needs, then prove it with <code>auth can-i</code>. Runs fully on KinD.</p>
+    <h1>Lab F · RBAC &amp; API Access <span class="envtag env-vm">VMs</span></h1>
+    <p class="lead">Grant a subject exactly the access it needs, then prove it with <code>auth can-i</code>.</p>
 
     <h3>F1 · Role + RoleBinding for a user</h3>
     <pre><span class="lang">bash</span><code>kubectl create namespace app
@@ -1354,13 +1347,11 @@ kubectl delete csr dev --ignore-not-found
 kubectl config delete-context dev@lab; kubectl config delete-user dev
 rm -f client.crt client.key ca.crt dev.key dev.csr dev.crt</code></pre>
 
-    <div class="callout tip"><div class="callout-title">Done With KinD?</div>
-    You have now run the Workloads, Scheduling, Networking, Storage, Troubleshooting, and RBAC cases. The last three cases (etcd, upgrade, static pods/API) need real machines — continue to the VM section. To free memory first, you can tear the KinD cluster down (see Reference → Reset &amp; Teardown) and rebuild it later.</div>
   </div>
 
   <!-- ================= LAB J PACKAGING ================= -->
   <div class="section" id="sec-lab-packaging">
-    <h1>Lab J · Helm &amp; Kustomize <span class="envtag env-kind">KinD</span></h1>
+    <h1>Lab J · Helm &amp; Kustomize <span class="envtag env-vm">VMs</span></h1>
     <p class="lead">Install, upgrade and roll back an app with Helm. Then build two versions of one app with Kustomize. Both tools are in the exam's Cluster Architecture domain. Work in namespace <code>pkg</code>.</p>
     <pre><span class="lang">bash</span><code>kubectl create namespace pkg
 helm version     <span class="c"># on the VMs, install it first: curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash</span></code></pre>
@@ -1457,7 +1448,7 @@ rm -rf kz</code></pre>
     <p class="lead">Build a real 2-node cluster with <strong>multipass</strong> (already installed). Here you touch the node's operating system, so etcd, upgrades, and static pods behave exactly like the exam.</p>
 
     <div class="callout warn"><div class="callout-title">Resources</div>
-    Each VM uses ~2 GB RAM. If your KinD cluster is still running, tear it down first (Reference → Teardown) to leave room.</div>
+    This page builds the cluster by hand, for exam practice. If <code>lab.sh up cka</code> already built <code>cp</code> and <code>w1</code>, delete them first (<code>bash kube-lab/lab.sh down</code>) or use other VM names.</div>
 
     <div class="callout warn"><div class="callout-title">V0 · Start the multipass daemon first</div>
     A stopped daemon makes every command fail with <code>cannot connect to the multipass socket</code>. Start it, then confirm:
@@ -1620,8 +1611,6 @@ kubectl get deploy</code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
     After etcd restarts, <code>kubectl get deploy</code> shows <code>before-backup</code> but <strong>not</strong> <code>after-backup</code> — the cluster jumped back to the snapshot moment.</div>
 
-    <div class="callout tip"><div class="callout-title">Bonus — Same Idea on KinD</div>
-    You can explore etcd on kind too: <code>docker exec -it cka-control-plane bash</code>, then find the etcd manifest under <code>/etc/kubernetes/manifests/</code>. The certs live in <code>/etc/kubernetes/pki/etcd/</code>. Snapshotting works if you install etcdctl in the container.</div>
   </div>
 
   <!-- ================= LAB H UPGRADE ================= -->
@@ -1977,18 +1966,16 @@ kubectl delete namespace lab
 kubectl create namespace lab
 kubectl config set-context --current --namespace=lab</code></pre>
 
-    <h2>Tear down the KinD cluster</h2>
-    <pre><span class="lang">bash</span><code>kind delete cluster --name cka
-<span class="c"># Optional: stop the engine to reclaim all memory</span>
-colima stop
-<span class="c"># Or remove it entirely: colima delete</span></code></pre>
+    <h2>Reset the whole cluster</h2>
+    <pre><span class="lang">bash</span><code>bash kube-lab/lab.sh restore            <span class="c"># back to the 'clean' snapshot, about a minute</span>
+bash kube-lab/lab.sh snapshots          <span class="c"># list your reset points</span></code></pre>
 
-    <h2>Tear down the VMs</h2>
-    <pre><span class="lang">bash</span><code>multipass delete cp w1
-multipass purge</code></pre>
+    <h2>Stop or delete the VMs</h2>
+    <pre><span class="lang">bash</span><code>multipass stop cp w1 w2                 <span class="c"># frees the RAM, keeps everything</span>
+bash kube-lab/lab.sh down               <span class="c"># deletes the VMs and their snapshots (asks first)</span></code></pre>
 
     <div class="callout tip"><div class="callout-title">Rebuild Anytime</div>
-    Everything here is scripted. To start fresh: <code>colima start</code> → recreate the KinD cluster → reinstall add-ons. Keep <code>kind-config.yaml</code> and the add-on commands in a file so a rebuild takes two minutes.</div>
+    Everything is scripted. <code>bash kube-lab/lab.sh up cka</code> rebuilds the cluster from nothing in about ten minutes.</div>
   </div>
 
   <!-- ================= FIX THE LAB ================= -->
@@ -1998,13 +1985,14 @@ multipass purge</code></pre>
 
     <table>
       <tr><th>Symptom</th><th>Cause &amp; Fix</th></tr>
-      <tr><td><code>docker: cannot connect</code> / kind create fails</td><td>The engine is not running. <code>colima start</code>. Confirm with <code>docker info</code>.</td></tr>
+      <tr><td><code>cannot connect to the multipass socket</code></td><td>The daemon is not running. <code>sudo launchctl kickstart -k system/com.canonical.multipassd</code>, then <code>multipass list</code>.</td></tr>
       <tr><td>Nodes stuck <code>NotReady</code></td><td>Calico is not installed or not Ready. Apply the Calico manifest and wait: <code>kubectl -n kube-system rollout status ds/calico-node</code>.</td></tr>
-      <tr><td><code>kubectl top</code> says "Metrics API not available"</td><td>metrics-server needs the kind TLS patch. Reapply the <code>--kubelet-insecure-tls</code> patch and wait a minute.</td></tr>
-      <tr><td>NetworkPolicy does not block anything</td><td>You are on the default CNI. The cluster must be created with <code>disableDefaultCNI: true</code> + Calico. Recreate it.</td></tr>
-      <tr><td><code>curl localhost</code> refused for Ingress</td><td>Port 80 not mapped, or another app uses it. Confirm <code>extraPortMappings</code> in the kind config; free port 80.</td></tr>
-      <tr><td>Slow image pulls</td><td>First pull downloads arm64 images. Wait, or pre-pull with <code>docker pull</code> then <code>kind load docker-image</code>.</td></tr>
+      <tr><td><code>kubectl top</code> says "Metrics API not available"</td><td>metrics-server needs the <code>--kubelet-insecure-tls</code> flag in this lab. <code>lab.sh up</code> adds it; check with <code>kubectl -n kube-system get deploy metrics-server -o yaml | grep insecure</code>, then wait a minute.</td></tr>
+      <tr><td>NetworkPolicy does not block anything</td><td>Calico enforces policies only when <code>calico-node</code> runs on every node. Check <code>kubectl -n kube-system get ds calico-node</code>, and that the policy selects the right pod labels.</td></tr>
+      <tr><td>Ingress URL refused</td><td>Use a node IP and the controller's NodePort, not <code>localhost</code>. See C5.</td></tr>
+      <tr><td>Slow image pulls</td><td>First pull downloads arm64 images. Wait, or pre-pull on a node with <code>sudo crictl pull &lt;image&gt;</code>.</td></tr>
       <tr><td>Preemption does not happen (B3)</td><td>The node is not actually full. Raise filler replicas or CPU requests above the node's Allocatable.</td></tr>
+      <tr><td><code>restore clean</code> says no snapshot on w2</td><td>w2 joined after <code>clean</code> was taken. Use the snapshot you took with w2 (<code>clean2</code>), or delete w2.</td></tr>
       <tr><td>multipass VM has no internet</td><td>Restart it: <code>multipass restart cp</code>. On some networks, set a DNS in <code>/etc/resolv.conf</code>.</td></tr>
     </table>
 
@@ -2028,12 +2016,12 @@ const GUIDE = 'cka';
 const SIDE  = 'lab';
 const titles = {
   overview:'Overview & How to Use', prereqs:'Prerequisites & Install',
-  create:'Create the KinD Cluster', addons:'Install Add-ons',
+  create:'Build the Cluster', addons:'Install Add-ons',
   'lab-workloads':'Lab A · Workloads', 'lab-scheduling':'Lab B · Scheduling',
   'lab-networking':'Lab C · Networking', 'lab-storage':'Lab D · Storage',
   'lab-trouble':'Lab E · Troubleshooting', 'lab-rbac':'Lab F · RBAC & API Access',
   'lab-packaging':'Lab J · Helm & Kustomize', 'lab-mock':'Lab M · Mock Exam',
-  'vm-setup':'Provision VMs + kubeadm', 'lab-etcd':'Lab G · etcd Backup/Restore',
+  'vm-setup':'Build It by Hand (kubeadm)', 'lab-etcd':'Lab G · etcd Backup/Restore',
   'lab-upgrade':'Lab H · Cluster Upgrade', 'lab-static':'Lab I · Static Pods & API',
   cheatsheet:'Command Reference', teardown:'Reset & Teardown', fixlab:'Fix the Lab'
 };

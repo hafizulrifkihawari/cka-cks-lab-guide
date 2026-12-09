@@ -188,7 +188,6 @@ window.CMD_DATA = {
     { g:'kube-lab', desc:'Reset the lab to the clean snapshot', cmd:'bash kube-lab/lab.sh restore', tags:['lab','snapshot','reset'] },
     { g:'kube-lab', desc:'Save a snapshot before a risky lab', cmd:'bash kube-lab/lab.sh snapshot before-h', tags:['lab','snapshot'] },
     { g:'kube-lab', desc:'Check a lab on the VMs', cmd:'bash kube-lab/lab.sh check A5', tags:['lab','check'] },
-    { g:'kube-lab', desc:'Check a lab on KinD', cmd:'bash kube-lab/lab.sh check A5 --local', tags:['lab','check','kind'] },
     { g:'kube-lab', desc:'Score the whole mock exam', cmd:'bash kube-lab/lab.sh check mock', tags:['lab','mock','exam'] },
     { g:'kube-lab', desc:'Open the guides with the in-page terminal', cmd:'./start.sh', tags:['lab','terminal'] },
 

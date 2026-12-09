@@ -40,7 +40,7 @@
       },
       labTitles: {
         'prereqs':        'Prerequisites & Install',
-        'create':         'Create the KinD Cluster',
+        'create':         'Build the Cluster',
         'addons':         'Install Add-ons',
         'lab-workloads':  'Lab A · Workloads',
         'lab-scheduling': 'Lab B · Scheduling',
@@ -50,7 +50,7 @@
         'lab-rbac':       'Lab F · RBAC & API Access',
         'lab-packaging':  'Lab J · Helm & Kustomize',
         'lab-mock':       'Lab M · Mock Exam',
-        'vm-setup':       'Provision VMs + kubeadm',
+        'vm-setup':       'Build It by Hand (kubeadm)',
         'lab-etcd':       'Lab G · etcd Backup/Restore',
         'lab-upgrade':    'Lab H · Cluster Upgrade',
         'lab-static':     'Lab I · Static Pods & API'

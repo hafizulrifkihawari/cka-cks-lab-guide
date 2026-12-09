@@ -44,7 +44,6 @@ Run it again at any time. It skips the steps that are already done.
 bash kube-lab/lab.sh status          # VMs and nodes
 bash kube-lab/lab.sh shell           # shell on the control plane (shell w1 for the worker)
 bash kube-lab/lab.sh check cluster   # PASS/FAIL checks for a lab (A5, D4, H, J1 ...)
-bash kube-lab/lab.sh check A5 --local  # the same check against KinD, with your own kubectl
 bash kube-lab/lab.sh check mock      # every Lab M task, then one score
 bash kube-lab/lab.sh check S7 cks    # a CKS lab check (S4, S6, S7, S8) on the cks cluster
 bash kube-lab/lab.sh restore         # go back to the 'clean' snapshot (about a minute)
@@ -106,7 +105,6 @@ the Mac, and the browser shows their terminal.
 | `term.sh` | Mac (ttyd) | checks the tab target, opens the shell |
 | `checks/*.sh` | control plane | lab checks; `checks/lib.sh` has the helpers |
 | `assets/` | copied to `~/lab` on the control plane | lab manifests |
-| `kind-config.yaml` | Mac | the KinD cluster for Labs A–F |
 
 ## Exam practice: build it by hand
 
