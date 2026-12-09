@@ -1118,8 +1118,8 @@ spec:
   resources: { requests: { storage: 200Mi } }
 EOF
 kubectl -n lab create deployment nfs-web --image=nginx --replicas=2
-kubectl -n lab set volume deployment/nfs-web --add --name=share \
-  --type=persistentVolumeClaim --claim-name=pvc-nfs --mount-path=/usr/share/nginx/html
+<span class="c"># kubectl has no 'set volume'. A strategic merge patch adds the volume and the mount by name.</span>
+kubectl -n lab patch deploy nfs-web -p '{"spec":{"template":{"spec":{"volumes":[{"name":"share","persistentVolumeClaim":{"claimName":"pvc-nfs"}}],"containers":[{"name":"nginx","volumeMounts":[{"name":"share","mountPath":"/usr/share/nginx/html"}]}]}}}}'
 kubectl -n lab rollout status deployment/nfs-web
 kubectl -n lab get pods -o wide -l app=nfs-web</code></pre>
     <div class="callout verify"><div class="callout-title">Verify</div>
@@ -1831,8 +1831,8 @@ kubectl -n mock patch cronjob m06-nap -p '{"spec":{"schedule":"15 7 * * 3"}}'</c
     <details class="sol"><summary>Solution</summary>
     <pre><span class="lang">bash</span><code>kubectl -n mock create secret generic m07-menu --from-literal=dish=laksa
 kubectl -n mock create deployment m07-kitchen --image=nginx
-kubectl -n mock set volume deploy/m07-kitchen --add --name=menu \
-  --type=secret --secret-name=m07-menu --mount-path=/menu
+kubectl -n mock patch deploy m07-kitchen -p '{"spec":{"template":{"spec":{"volumes":[{"name":"menu","secret":{"secretName":"m07-menu"}}],"containers":[{"name":"nginx","volumeMounts":[{"name":"menu","mountPath":"/menu"}]}]}}}}'
+<span class="c"># or: kubectl -n mock edit deploy m07-kitchen</span>
 kubectl -n mock exec deploy/m07-kitchen -- cat /menu/dish</code></pre>
     </details>
 
@@ -1867,8 +1867,7 @@ spec:
   volumeName: m09-pv
   resources: { requests: { storage: 200Mi } }
 EOF
-kubectl -n mock set volume deploy/m07-kitchen --add --name=data \
-  --type=persistentVolumeClaim --claim-name=m09-claim --mount-path=/data</code></pre>
+kubectl -n mock patch deploy m07-kitchen -p '{"spec":{"template":{"spec":{"volumes":[{"name":"data","persistentVolumeClaim":{"claimName":"m09-claim"}}],"containers":[{"name":"nginx","volumeMounts":[{"name":"data","mountPath":"/data"}]}]}}}}'</code></pre>
     </details>
 
     <h3>M10 · NetworkPolicy — block, then allow one port</h3>

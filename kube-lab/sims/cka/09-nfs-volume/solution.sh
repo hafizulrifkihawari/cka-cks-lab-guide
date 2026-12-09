@@ -18,7 +18,6 @@ spec:
   volumeName: reviewvol
   resources: { requests: { storage: 200Mi } }
 EOF
-kubectl -n store set volume deploy/shelf --add --name=review \
-  --type=persistentVolumeClaim --claim-name=reviewpvc --mount-path=/newvol
+kubectl -n store patch deploy shelf -p '{"spec":{"template":{"spec":{"volumes":[{"name":"review","persistentVolumeClaim":{"claimName":"reviewpvc"}}],"containers":[{"name":"nginx","volumeMounts":[{"name":"review","mountPath":"/newvol"}]}]}}}}'
 kubectl -n store rollout status deploy/shelf
 kubectl -n store exec deploy/shelf -- sh -c 'echo ok > /newvol/proof.txt'

@@ -66,7 +66,7 @@ window.SIM_DATA = {
      "minutes": 6,
      "source": "LFS258 A.3 steps 14-17",
      "body": "In namespace diner:\n1. Create Secret todaysdish with key main and value rendang.\n2. Create Deployment kitchen that runs image nginx.\n3. Mount the Secret into the kitchen pods as a volume at /food/.\n4. Open a shell in a kitchen pod and confirm the file is there.",
-     "solution": "kubectl -n diner create secret generic todaysdish --from-literal=main=rendang\nkubectl -n diner create deployment kitchen --image=nginx\nkubectl -n diner set volume deploy/kitchen --add --name=food --type=secret \\\n  --secret-name=todaysdish --mount-path=/food/\nkubectl -n diner exec -it deploy/kitchen -- bash -c 'ls /food; cat /food/main'"
+     "solution": "kubectl -n diner create secret generic todaysdish --from-literal=main=rendang\nkubectl -n diner create deployment kitchen --image=nginx\n# kubectl has no 'set volume'; patch, or use kubectl edit\nkubectl -n diner patch deploy kitchen -p '{\"spec\":{\"template\":{\"spec\":{\"volumes\":[{\"name\":\"food\",\"secret\":{\"secretName\":\"todaysdish\"}}],\"containers\":[{\"name\":\"nginx\",\"volumeMounts\":[{\"name\":\"food\",\"mountPath\":\"/food/\"}]}]}}}}'\nkubectl -n diner exec -it deploy/kitchen -- bash -c 'ls /food; cat /food/main'"
     },
     {
      "id": "cka-08",
@@ -84,7 +84,7 @@ window.SIM_DATA = {
      "minutes": 10,
      "source": "LFS258 A.3 steps 20-23",
      "body": "The control plane exports the NFS share /srv/nfs/review. Find its IP with\nhostname -I on the control plane.\n\n1. Create PersistentVolume reviewvol: 200Mi, ReadWriteMany, from that share.\n2. Create PersistentVolumeClaim reviewpvc in namespace store. It must bind to reviewvol.\n3. Change Deployment shelf (namespace store) to mount the claim at /newvol.\n4. From inside a shelf pod, create the file /newvol/proof.txt.",
-     "solution": "cat <<EOF | kubectl apply -f -\napiVersion: v1\nkind: PersistentVolume\nmetadata: { name: reviewvol }\nspec:\n  capacity: { storage: 200Mi }\n  accessModes: [ReadWriteMany]\n  persistentVolumeReclaimPolicy: Retain\n  storageClassName: \"\"\n  nfs: { server: $(hostname -I | awk '{print $1}'), path: /srv/nfs/review }\n---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: reviewpvc, namespace: store }\nspec:\n  accessModes: [ReadWriteMany]\n  storageClassName: \"\"\n  volumeName: reviewvol\n  resources: { requests: { storage: 200Mi } }\nEOF\nkubectl -n store set volume deploy/shelf --add --name=review \\\n  --type=persistentVolumeClaim --claim-name=reviewpvc --mount-path=/newvol\nkubectl -n store rollout status deploy/shelf\nkubectl -n store exec deploy/shelf -- sh -c 'echo ok > /newvol/proof.txt'"
+     "solution": "cat <<EOF | kubectl apply -f -\napiVersion: v1\nkind: PersistentVolume\nmetadata: { name: reviewvol }\nspec:\n  capacity: { storage: 200Mi }\n  accessModes: [ReadWriteMany]\n  persistentVolumeReclaimPolicy: Retain\n  storageClassName: \"\"\n  nfs: { server: $(hostname -I | awk '{print $1}'), path: /srv/nfs/review }\n---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: reviewpvc, namespace: store }\nspec:\n  accessModes: [ReadWriteMany]\n  storageClassName: \"\"\n  volumeName: reviewvol\n  resources: { requests: { storage: 200Mi } }\nEOF\nkubectl -n store patch deploy shelf -p '{\"spec\":{\"template\":{\"spec\":{\"volumes\":[{\"name\":\"review\",\"persistentVolumeClaim\":{\"claimName\":\"reviewpvc\"}}],\"containers\":[{\"name\":\"nginx\",\"volumeMounts\":[{\"name\":\"review\",\"mountPath\":\"/newvol\"}]}]}}}}'\nkubectl -n store rollout status deploy/shelf\nkubectl -n store exec deploy/shelf -- sh -c 'echo ok > /newvol/proof.txt'"
     },
     {
      "id": "cka-10",
@@ -297,7 +297,7 @@ window.SIM_DATA = {
      "minutes": 10,
      "source": "LFS260 9.2 step 9",
      "body": "Trivy is installed on cks-cp. Namespace scan runs three Deployments.\n\n1. Scan the images that the pods in scan use. Do not start new containers.\n2. Delete every Deployment whose image has one or more CRITICAL\n   vulnerabilities.\n3. Write those images, one per line, into /tmp/cks-09-critical.txt.",
-     "solution": "kubectl -n scan get deploy -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image\nfor img in nginx:1.19 nginx:1.27-alpine busybox:1.37; do\n  printf '%s ' \"$img\"; trivy image --quiet --severity CRITICAL --format json \"$img\" \\\n    | jq '[.Results[]?.Vulnerabilities[]?] | length'\ndone\nkubectl -n scan delete deploy legacy          # and edge, if it showed criticals\necho nginx:1.19 > /tmp/cks-09-critical.txt"
+     "solution": "kubectl -n scan get deploy -o custom-columns='NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image'\nfor img in nginx:1.19 nginx:1.27-alpine busybox:1.37; do\n  printf '%s ' \"$img\"; trivy image --quiet --severity CRITICAL --format json \"$img\" \\\n    | jq '[.Results[]?.Vulnerabilities[]?] | length'\ndone\nkubectl -n scan delete deploy legacy          # and edge, if it showed criticals\necho nginx:1.19 > /tmp/cks-09-critical.txt"
     },
     {
      "id": "cks-10",
