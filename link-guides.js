@@ -1,4 +1,5 @@
-/* link-guides.js — makes the CKA study guide and the CKA lab tutorial one system.
+/* link-guides.js — makes each study guide and its lab tutorial one system
+   (CKA: cka-study-guide + cka-lab-tutorial; CKS: cks-study-guide + cks-lab-tutorial).
 
    It does four things, and it works over file:// with no build step:
 
@@ -7,7 +8,7 @@
         back at the domain that explains it.
      2. Deep links. Both pages read `#sec-<id>` on load and open that section.
         The hash updates as you navigate, so any section is linkable.
-     3. A shared progress store. Both pages write `cka-progress`. The lab
+     3. A shared progress store. Both pages write `<guide>-progress`. The lab
         prefixes its keys with `lab:` so the two sets never collide.
      4. A lab manifest. The lab page publishes its section and checkpoint list
         to localStorage. The study guide reads it to show lab progress on the
@@ -15,61 +16,103 @@
 
    Usage:  initGuideLinks({ side: 'theory' });   // in cka-study-guide.html
            initGuideLinks({ side: 'lab' });      // in cka-lab-tutorial.html
+           initGuideLinks({ side: 'lab', guide: 'cks' });   // CKS pages pass guide
 */
 (function () {
   'use strict';
 
-  var THEORY_FILE = 'cka-study-guide.html';
-  var LAB_FILE    = 'cka-lab-tutorial.html';
+  var LAB_PREFIX = 'lab:';
 
-  var LAB_PREFIX   = 'lab:';
-  var MANIFEST_KEY = 'cka-lab-manifest';
-
-  /* Which labs practise which domain. One domain, many labs. */
-  var MAP = {
-    cluster:         ['vm-setup', 'lab-etcd', 'lab-upgrade', 'lab-static', 'lab-rbac', 'lab-packaging'],
-    workloads:       ['lab-workloads', 'lab-scheduling'],
-    networking:      ['lab-networking'],
-    storage:         ['lab-storage'],
-    troubleshooting: ['lab-trouble', 'lab-mock']
+  /* One block per guide. map: which labs practise which domain (one domain,
+     many labs). The first domain that lists a lab is the one its Theory bar
+     points at. */
+  var GUIDES = {
+    cka: {
+      theoryFile: 'cka-study-guide.html',
+      labFile: 'cka-lab-tutorial.html',
+      manifestKey: 'cka-lab-manifest',
+      map: {
+        cluster:         ['vm-setup', 'lab-etcd', 'lab-upgrade', 'lab-static', 'lab-rbac', 'lab-packaging'],
+        workloads:       ['lab-workloads', 'lab-scheduling'],
+        networking:      ['lab-networking'],
+        storage:         ['lab-storage'],
+        troubleshooting: ['lab-trouble', 'lab-mock']
+      },
+      labTitles: {
+        'prereqs':        'Prerequisites & Install',
+        'create':         'Create the KinD Cluster',
+        'addons':         'Install Add-ons',
+        'lab-workloads':  'Lab A · Workloads',
+        'lab-scheduling': 'Lab B · Scheduling',
+        'lab-networking': 'Lab C · Networking',
+        'lab-storage':    'Lab D · Storage',
+        'lab-trouble':    'Lab E · Troubleshooting',
+        'lab-rbac':       'Lab F · RBAC & API Access',
+        'lab-packaging':  'Lab J · Helm & Kustomize',
+        'lab-mock':       'Lab M · Mock Exam',
+        'vm-setup':       'Provision VMs + kubeadm',
+        'lab-etcd':       'Lab G · etcd Backup/Restore',
+        'lab-upgrade':    'Lab H · Cluster Upgrade',
+        'lab-static':     'Lab I · Static Pods & API'
+      },
+      theoryTitles: {
+        cluster:         'Cluster Architecture',
+        workloads:       'Workloads & Scheduling',
+        networking:      'Services & Networking',
+        storage:         'Storage',
+        troubleshooting: 'Troubleshooting'
+      }
+    },
+    cks: {
+      theoryFile: 'cks-study-guide.html',
+      labFile: 'cks-lab-tutorial.html',
+      manifestKey: 'cks-lab-manifest',
+      map: {
+        'cluster-setup':     ['lab-bench', 'lab-network'],
+        'cluster-hardening': ['lab-access', 'lab-apiserver'],
+        'system-hardening':  ['lab-pod'],
+        'microservice':      ['lab-policy', 'lab-sandbox', 'lab-pod', 'lab-network'],
+        'supply-chain':      ['lab-supply'],
+        'runtime':           ['lab-runtime', 'lab-incident']
+      },
+      labTitles: {
+        'lab-setup':     'S0 · Build the CKS Clusters',
+        'lab-supply':    'S1 · Supply Chain',
+        'lab-sandbox':   'S2 · Sandboxed Runtimes',
+        'lab-bench':     'S3 · CIS Benchmark & Kubescape',
+        'lab-policy':    'S4 · OPA Gatekeeper',
+        'lab-access':    'S5 · RBAC & ServiceAccounts',
+        'lab-pod':       'S6 · Pod & Node Hardening',
+        'lab-apiserver': 'S7 · Admission, Audit & Encryption',
+        'lab-network':   'S8 · Network Security',
+        'lab-runtime':   'S9 · Runtime Detection',
+        'lab-incident':  'S10 · Incident Response'
+      },
+      theoryTitles: {
+        'cluster-setup':     'Cluster Setup',
+        'cluster-hardening': 'Cluster Hardening',
+        'system-hardening':  'System Hardening',
+        'microservice':      'Minimize Microservice Vulnerabilities',
+        'supply-chain':      'Supply Chain Security',
+        'runtime':           'Monitoring, Logging & Runtime Security'
+      }
+    }
   };
 
-  var LAB_TITLES = {
-    'prereqs':        'Prerequisites & Install',
-    'create':         'Create the KinD Cluster',
-    'addons':         'Install Add-ons',
-    'lab-workloads':  'Lab A · Workloads',
-    'lab-scheduling': 'Lab B · Scheduling',
-    'lab-networking': 'Lab C · Networking',
-    'lab-storage':    'Lab D · Storage',
-    'lab-trouble':    'Lab E · Troubleshooting',
-    'lab-rbac':       'Lab F · RBAC & API Access',
-    'lab-packaging':  'Lab J · Helm & Kustomize',
-    'lab-mock':       'Lab M · Mock Exam',
-    'vm-setup':       'Provision VMs + kubeadm',
-    'lab-etcd':       'Lab G · etcd Backup/Restore',
-    'lab-upgrade':    'Lab H · Cluster Upgrade',
-    'lab-static':     'Lab I · Static Pods & API'
-  };
-
-  var THEORY_TITLES = {
-    cluster:         'Cluster Architecture',
-    workloads:       'Workloads & Scheduling',
-    networking:      'Services & Networking',
-    storage:         'Storage',
-    troubleshooting: 'Troubleshooting'
-  };
-
-  /* Reverse of MAP: lab section -> the one domain that explains it. */
-  var BACK = {};
-  Object.keys(MAP).forEach(function (domain) {
-    MAP[domain].forEach(function (lab) { if (!BACK[lab]) BACK[lab] = domain; });
-  });
+  // Set by initGuideLinks from the guide it is called for.
+  var THEORY_FILE, LAB_FILE, MANIFEST_KEY, MAP, LAB_TITLES, THEORY_TITLES, BACK;
 
   var CFG = null;
 
   function initGuideLinks(opts) {
-    CFG = Object.assign({ side: 'theory' }, opts || {});
+    CFG = Object.assign({ side: 'theory', guide: 'cka' }, opts || {});
+    var G = GUIDES[CFG.guide] || GUIDES.cka;
+    THEORY_FILE = G.theoryFile; LAB_FILE = G.labFile; MANIFEST_KEY = G.manifestKey;
+    MAP = G.map; LAB_TITLES = G.labTitles; THEORY_TITLES = G.theoryTitles;
+    BACK = {};
+    Object.keys(MAP).forEach(function (domain) {
+      MAP[domain].forEach(function (lab) { if (!BACK[lab]) BACK[lab] = domain; });
+    });
     window.guideSide = CFG.side;
     injectStyles();
     if (CFG.side === 'lab') {
