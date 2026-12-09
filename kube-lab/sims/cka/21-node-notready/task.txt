@@ -1,0 +1,7 @@
+title: A worker is NotReady
+domain: Troubleshooting
+minutes: 10
+source: LFS258 A.2 troubleshooting items
+---
+Node w1 is NotReady. Find the cause and fix it, so that w1 is Ready and stays
+Ready after a reboot. Open a shell on w1 with: lab.sh shell w1

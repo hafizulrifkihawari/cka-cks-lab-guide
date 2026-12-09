@@ -1,0 +1,10 @@
+title: Fix a pod that does not start
+domain: Troubleshooting
+minutes: 6
+source: LFS258 A.3 steps 1-2
+---
+The manifest ~/sim/cka-01/web.yaml was applied in namespace triage.
+Pod web-1 does not reach the Running state.
+
+1. Find every fault and fix the pod. Keep the name web-1.
+2. Fix ~/sim/cka-01/web.yaml too, so that it creates a working pod next time.

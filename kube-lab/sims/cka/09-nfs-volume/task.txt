@@ -1,0 +1,12 @@
+title: NFS PersistentVolume, claim and mount
+domain: Storage
+minutes: 10
+source: LFS258 A.3 steps 20-23
+---
+The control plane exports the NFS share /srv/nfs/review. Find its IP with
+hostname -I on the control plane.
+
+1. Create PersistentVolume reviewvol: 200Mi, ReadWriteMany, from that share.
+2. Create PersistentVolumeClaim reviewpvc in namespace store. It must bind to reviewvol.
+3. Change Deployment shelf (namespace store) to mount the claim at /newvol.
+4. From inside a shelf pod, create the file /newvol/proof.txt.

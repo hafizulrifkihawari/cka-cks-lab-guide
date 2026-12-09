@@ -1,0 +1,13 @@
+title: NetworkPolicy — block a Deployment, then open one port
+domain: Networking
+minutes: 10
+source: LFS258 A.3 steps 27-29
+---
+Namespace vault has two Deployments. Each pod listens on port 80 and port 8080:
+- api        (label app=api)
+- bystander  (label app=bystander)
+
+1. Create NetworkPolicy netblock that blocks all incoming traffic to the api
+   pods only. Prove that api no longer answers, and that bystander still does.
+2. Change netblock so that the api pods accept traffic on TCP port 80 only,
+   from anywhere. Port 8080 must stay blocked.

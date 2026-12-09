@@ -1,0 +1,11 @@
+title: Service names do not resolve
+domain: Troubleshooting
+minutes: 10
+source: LFS258 A.3 step 45
+---
+Pods in the cluster cannot resolve Service names any more. External names may
+still work.
+
+1. Find the cause and fix it. Do not reinstall CoreDNS.
+2. From a pod, resolve kubernetes.default.svc.cluster.local. Write the IP
+   address that it returns into /tmp/cka-16-dns.txt on the control plane.

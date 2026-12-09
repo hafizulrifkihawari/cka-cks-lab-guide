@@ -8,22 +8,23 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 TARGET="${1:-cp}"
 
 host_menu() {
-  local line cmd arg1 arg2
+  local line cmd arg1 arg2 arg3
   echo "kube-lab control. Commands run on the Mac through lab.sh."
   echo "Type: up [cka|cks|single] | status | snapshots | snapshot <name>"
   echo "      restore [name] | check <lab-id> | help | exit"
+  echo "      sim list | sim start <id> [--fresh] | sim check | sim solution"
   while true; do
     printf '\nlab> '
     IFS= read -r line || exit 0
-    read -r cmd arg1 arg2 _ <<<"$line"
-    for a in "${arg1:-}" "${arg2:-}"; do
+    read -r cmd arg1 arg2 arg3 _ <<<"$line"
+    for a in "${arg1:-}" "${arg2:-}" "${arg3:-}"; do
       case "$a" in *[!A-Za-z0-9_-]*) echo "only letters, digits, - and _ are allowed"; continue 2 ;; esac
     done
     case "${cmd:-}" in
       "") ;;
       exit|quit) exit 0 ;;
-      up|status|snapshots|snapshot|restore|check|help)
-        bash "$HERE/lab.sh" "$cmd" ${arg1:+"$arg1"} ${arg2:+"$arg2"} || true ;;
+      up|status|snapshots|snapshot|restore|check|help|sim)
+        bash "$HERE/lab.sh" "$cmd" ${arg1:+"$arg1"} ${arg2:+"$arg2"} ${arg3:+"$arg3"} || true ;;
       *) echo "unknown command '$cmd'. 'down' is not allowed here; run it in your own terminal." ;;
     esac
   done

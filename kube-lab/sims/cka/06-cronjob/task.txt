@@ -1,0 +1,10 @@
+title: CronJob, then a fixed weekly time
+domain: Workloads
+minutes: 8
+source: LFS258 A.3 step 12
+---
+1. In namespace cron, create CronJob nap. It runs busybox with the command
+   sleep 30, every three minutes.
+2. Make sure that it has run at least once. Look at the Job status.
+3. Change the schedule: it must run once a week, on today's weekday, about
+   10 minutes from now. The cluster clock is UTC (run: date -u).

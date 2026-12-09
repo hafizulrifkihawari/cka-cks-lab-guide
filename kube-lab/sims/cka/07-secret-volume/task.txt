@@ -1,0 +1,10 @@
+title: Mount a Secret into a Deployment
+domain: Workloads
+minutes: 6
+source: LFS258 A.3 steps 14-17
+---
+In namespace diner:
+1. Create Secret todaysdish with key main and value rendang.
+2. Create Deployment kitchen that runs image nginx.
+3. Mount the Secret into the kitchen pods as a volume at /food/.
+4. Open a shell in a kitchen pod and confirm the file is there.

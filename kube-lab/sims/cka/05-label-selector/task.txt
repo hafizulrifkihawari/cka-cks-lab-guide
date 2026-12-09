@@ -1,0 +1,9 @@
+title: Delete pods by label
+domain: Workloads
+minutes: 4
+source: LFS258 A.3 steps 10-11
+---
+Namespace zoo has six pods. Three of them belong to the gopher mascot.
+
+Delete only those three pods with one kubectl delete command that uses
+--selector (or -l). Find the label key yourself.

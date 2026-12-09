@@ -1,0 +1,12 @@
+title: Right-size CPU and memory
+domain: Scheduling
+minutes: 10
+source: LFS258 A.3 steps 7-9
+---
+Pod hungry in namespace budget keeps restarting.
+
+1. Write the CPU and memory requests of its container into
+   /tmp/cka-04-requests.txt in this form:  cpu=<value> memory=<value>
+2. Set the CPU limit to exactly twice the CPU request.
+3. Set the memory limit to the smallest multiple of 32Mi that keeps the pod
+   Running for at least one minute.

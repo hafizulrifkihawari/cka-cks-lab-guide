@@ -1,0 +1,12 @@
+title: Fix a securityContext
+domain: Troubleshooting
+minutes: 10
+source: LFS258 A.3 steps 30-34
+---
+Pod securityreview in namespace secure does not run. Its init container writes
+the file /config/app.conf, and the app container must read it.
+
+1. Use get, describe and logs to find out why the app fails.
+2. Find the user ID that owns /config/app.conf.
+3. Change the pod's securityContext so that the app can read its configuration.
+   The app must not run as root, and you must not change the file permissions.

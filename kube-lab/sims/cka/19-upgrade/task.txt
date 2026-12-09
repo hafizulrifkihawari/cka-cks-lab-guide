@@ -1,0 +1,10 @@
+title: Upgrade the cluster one minor version
+domain: Cluster Architecture
+minutes: 25
+source: LFS258 A.3 step 48
+---
+The cluster runs Kubernetes 1.34.2. Upgrade the control plane and the worker
+w1 to 1.35.2. Drain each node before you upgrade its kubelet, and make it
+schedulable again afterwards.
+
+Start this question with --fresh if the cluster is not on 1.34.2.

@@ -1,0 +1,12 @@
+title: Ingress controller with two hosts
+domain: Networking
+minutes: 15
+source: LFS258 A.3 step 46
+---
+Namespace web has Services webone-svc (nginx page) and webtwo-svc (whoami page).
+
+1. Install an Ingress controller. Any controller is fine. ingress-nginx
+   controller-v1.15.1 (the "baremetal" manifest) is one choice.
+2. Create Ingress rules so that requests for host webone.com get the nginx
+   page, and requests for host webtwo.org get the whoami page.
+3. Test both hosts with curl and a Host header.

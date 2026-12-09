@@ -1,0 +1,12 @@
+title: Connect a Service to a pod, then make it internal
+domain: Networking
+minutes: 8
+source: LFS258 A.3 steps 40-43
+---
+In namespace web, pod webone (nginx) and Service webone-svc (NodePort) exist,
+but the Service sends traffic nowhere.
+
+1. Give the pod the label site=webone, and make the Service select site=webone.
+2. Show the nginx page from your Mac through the NodePort.
+3. Change the Service so that it is reachable only from inside the cluster.
+   Check that the NodePort no longer answers, and the cluster IP does.

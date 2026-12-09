@@ -1,0 +1,8 @@
+title: A second app with an internal Service
+domain: Networking
+minutes: 5
+source: LFS258 A.3 step 44
+---
+1. In namespace web, run pod webtwo with image traefik/whoami. It listens on port 80.
+2. Create Service webtwo-svc for it. Only requests from inside the cluster may work.
+3. Confirm that its page is different from the nginx page of webone.

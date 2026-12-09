@@ -1,0 +1,14 @@
+title: Make both containers Ready, then read the access log
+domain: Workloads
+minutes: 8
+source: LFS258 A.3 steps 3-4
+---
+Deployment relay in namespace relay has two containers:
+- web: an nginx server on port 80. It writes its access log to a shared volume.
+- logger: prints that access log to its own stdout.
+
+1. Fix the Deployment so that both containers in every pod are Ready.
+   Do not remove a container.
+2. Send one request to the web server.
+3. Copy the access-log line for that request, as the logger container
+   prints it, into /tmp/cka-02-log.txt on the control plane.

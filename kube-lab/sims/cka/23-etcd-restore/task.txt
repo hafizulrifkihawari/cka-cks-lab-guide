@@ -1,0 +1,10 @@
+title: Restore etcd from a snapshot
+domain: Cluster Architecture
+minutes: 15
+source: LFS258 A.2 etcd item
+---
+A snapshot was saved to /opt/backup/ledger.db. After it was taken, someone
+deleted namespace ledger and the ConfigMap balance in it.
+
+Restore etcd from /opt/backup/ledger.db, so that ConfigMap balance in
+namespace ledger exists again and the cluster is healthy.

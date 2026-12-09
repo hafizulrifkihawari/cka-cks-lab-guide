@@ -1,0 +1,11 @@
+title: Run a pod while the scheduler is down
+domain: Scheduling
+minutes: 8
+source: LFS258 A.3 step 49
+---
+The kube-scheduler is not running. Do not fix it yet.
+
+1. Create pod manual (image busybox, command sleep 3600) in namespace default.
+   It must run on w1, without the scheduler.
+2. Bring the scheduler back.
+3. Prove that new pods get scheduled again.

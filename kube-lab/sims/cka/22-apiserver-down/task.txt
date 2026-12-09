@@ -1,0 +1,8 @@
+title: The API server is down
+domain: Troubleshooting
+minutes: 10
+source: LFS258 A.2 troubleshooting items
+---
+kubectl on the control plane no longer gets an answer. Find out why and fix
+it. Use the node tools (crictl, logs on disk, journalctl), because kubectl
+does not work.

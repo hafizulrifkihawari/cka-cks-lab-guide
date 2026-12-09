@@ -1,0 +1,10 @@
+title: Run a pod only on labelled nodes
+domain: Scheduling
+minutes: 5
+source: LFS258 A.3 steps 5-6
+---
+Pod placed in namespace place runs, but nothing controls where.
+
+1. Label node w1 with tier=edge.
+2. Change pod placed so that it can only run on nodes with tier=edge.
+   Use nodeSelector. Keep the name placed.

@@ -11,6 +11,10 @@
 #   lab.sh check mock               run every mock exam check and print one score
 #   lab.sh check <lab-id> --local   run the check with your own kubectl (KinD)
 #   lab.sh shell [node]             open a shell on a node (default: control plane)
+#   lab.sh sim list [cka|cks]       list the exam simulation questions
+#   lab.sh sim start <id> [--fresh] set up one question, e.g. cka-07 (--fresh: restore 'clean' first)
+#   lab.sh sim check [id]           check your answer (default: the question you started last)
+#   lab.sh sim solution [id]        print the reference solution
 #   lab.sh down [profile]           delete the VMs (asks first)
 #
 # Profiles:
@@ -227,6 +231,107 @@ cmd_check() {
   return "$rc"
 }
 
+# ---------------------------------------------------------------- simulator
+# One question = one folder: sims/<set>/<NN>-<slug>/
+#   task.txt            header lines (title:, domain:, minutes:, source:), '---', then the task
+#   setup.sh            runs on the control plane before the task (optional)
+#   setup-workers.sh    runs as root on every worker (optional)
+#   check.sh            PASS/FAIL checks, same helpers as checks/
+#   solution.sh         reference answer, shown on request
+SIM_STATE="$HERE/.sim-current"
+
+sim_dir() {
+  local id="$1" set num
+  case "$id" in cka-[0-9][0-9]|cks-[0-9][0-9]) ;; *) echo "error: bad question id '$id' (use cka-07 or cks-03)" >&2; exit 2 ;; esac
+  set=${id%%-*}; num=${id#*-}
+  local d
+  for d in "$HERE/sims/$set/$num"-*; do
+    [ -d "$d" ] && { echo "$d"; return; }
+  done
+  echo "error: no question '$id'" >&2
+  exit 1
+}
+
+task_field() { awk -v k="$2:" '$1==k{sub(/^[^:]*: */,""); print; exit} /^---$/{exit}' "$1/task.txt"; }
+
+task_body() { awk 'f{print} /^---$/{f=1}' "$1/task.txt"; }
+
+sim_current() {
+  [ -f "$SIM_STATE" ] || { echo "error: no question started. Run: lab.sh sim start <id>" >&2; exit 1; }
+  cat "$SIM_STATE"
+}
+
+run_on_cp() {
+  local profile="$1"; shift
+  { cat "$HERE/checks/lib.sh"; cat "$@"; } | multipass exec "$(cp_of "$profile")" -- bash -s
+}
+
+cmd_sim() {
+  local sub="${1:-list}"
+  [ $# -gt 0 ] && shift
+  case "$sub" in
+    list) sim_list "${1:-}" ;;
+    start) sim_start "$@" ;;
+    check) sim_check "${1:-$(sim_current)}" ;;
+    solution) cat "$(sim_dir "${1:-$(sim_current)}")/solution.sh" ;;
+    *) echo "error: unknown 'sim $sub'. Use list, start, check or solution." >&2; exit 2 ;;
+  esac
+}
+
+sim_list() {
+  local set d n
+  for set in ${1:-cka cks}; do
+    echo "== $set (cluster profile: $set)"
+    for d in "$HERE/sims/$set"/[0-9][0-9]-*; do
+      [ -d "$d" ] || continue
+      n=$(basename "$d"); n=${n%%-*}
+      printf '  %s-%s  %3s min  %-21s %s\n' "$set" "$n" "$(task_field "$d" minutes)" \
+        "$(task_field "$d" domain)" "$(task_field "$d" title)"
+    done
+  done
+}
+
+sim_start() {
+  local id="${1:?usage: lab.sh sim start <id> [--fresh]}" fresh="${2:-}" d profile cp node
+  d=$(sim_dir "$id")
+  profile=${id%%-*}
+  cp=$(cp_of "$profile")
+  if ! exists "$cp"; then
+    echo "error: the $profile cluster does not exist. Build it: lab.sh up $profile" >&2
+    exit 1
+  fi
+  [ "$fresh" = --fresh ] && cmd_restore clean "$profile"
+  [ "$(state_of "$cp")" = Running ] || multipass start $(profile_nodes "$profile")
+  echo "==> Setting up $id: $(task_field "$d" title)"
+  if [ -f "$d/setup-workers.sh" ]; then
+    for node in $(profile_nodes "$profile"); do
+      [ "$node" = "$cp" ] && continue
+      multipass exec "$node" -- sudo bash -s <"$d/setup-workers.sh"
+    done
+  fi
+  [ -f "$d/setup.sh" ] && run_on_cp "$profile" "$HERE/sims/setup-lib.sh" "$d/setup.sh"
+  echo "$id" >"$SIM_STATE"
+  echo
+  echo "────────────────────────────────────────────────────────────"
+  echo "$id · $(task_field "$d" title)   [$(task_field "$d" domain), ~$(task_field "$d" minutes) min]"
+  echo "Cluster: $profile. Work on $cp (lab.sh shell $cp)."
+  echo
+  task_body "$d"
+  echo "────────────────────────────────────────────────────────────"
+  echo "When done: lab.sh sim check"
+}
+
+sim_check() {
+  local id="$1" d profile tmp rc=0
+  d=$(sim_dir "$id")
+  profile=${id%%-*}
+  tmp="${TMPDIR:-/tmp}/kube-lab-sim.$$"
+  { echo "section '$id · $(task_field "$d" title)'"; cat "$d/check.sh"; echo summary; } >"$tmp"
+  run_on_cp "$profile" "$tmp" || rc=$?
+  rm -f "$tmp"
+  return "$rc"
+}
+
 cmd_shell() {
   local node="${1:-$(cp_of "$(detect_profile)")}"
   multipass shell "$node"
@@ -248,8 +353,8 @@ main() {
   case "$cmd" in
     help|-h|--help) awk 'NR>1 && /^#/{sub(/^# ?/,""); print; next} NR>1{exit}' "$0"; return ;;
   esac
-  case "$cmd ${2:-}" in
-    "check --local") ;;
+  case "$cmd ${1:-} ${2:-}" in
+    "check "*" --local"|"sim list "*|"sim solution "*) ;;
     *) need_multipass ;;
   esac
   case "$cmd" in
@@ -261,6 +366,7 @@ main() {
     check) cmd_check "$@" ;;
     shell) cmd_shell "$@" ;;
     down) cmd_down "$@" ;;
+    sim) cmd_sim "$@" ;;
     *) echo "error: unknown command '$cmd'. Run: lab.sh help" >&2; exit 2 ;;
   esac
 }

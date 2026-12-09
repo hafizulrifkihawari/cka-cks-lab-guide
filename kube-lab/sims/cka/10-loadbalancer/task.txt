@@ -1,0 +1,11 @@
+title: Expose a Deployment with a LoadBalancer
+domain: Networking
+minutes: 6
+source: LFS258 A.3 steps 25-26
+---
+MetalLB is installed. It gives LoadBalancer Services an IP on the VM network.
+
+1. In namespace shop, create Deployment storefront with image nginx.
+2. Expose it with a LoadBalancer Service named storefront-lb on port 80.
+3. Test it from your Mac with curl.
+4. Write the external IP into /tmp/cka-10-ip.txt on the control plane.

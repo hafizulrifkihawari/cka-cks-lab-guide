@@ -1,0 +1,11 @@
+title: ServiceAccount, ClusterRole and token
+domain: Cluster Architecture
+minutes: 8
+source: LFS258 A.3 steps 35-38
+---
+1. Create ServiceAccount inspector in namespace audit.
+2. Create ClusterRole pod-crud. It allows only create, delete and list on pods,
+   in all API groups.
+3. Bind pod-crud to inspector in every namespace.
+4. Create a token for inspector. Write only the token string into
+   /tmp/cka-13-token on the control plane.

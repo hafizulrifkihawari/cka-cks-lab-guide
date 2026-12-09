@@ -1,0 +1,9 @@
+title: Update an image, then roll back
+domain: Workloads
+minutes: 5
+source: LFS258 A.3 steps 18-19
+---
+Deployment menu in namespace rollout runs nginx:1.27.
+
+1. Update it to image nginx:1.26-alpine. Confirm that the new pods use it.
+2. Roll back. Confirm that the pods use nginx:1.27 again.

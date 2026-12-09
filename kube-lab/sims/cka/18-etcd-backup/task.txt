@@ -1,0 +1,9 @@
+title: Back up etcd
+domain: Cluster Architecture
+minutes: 6
+source: LFS258 A.3 step 48
+---
+1. Save an etcd snapshot to /opt/backup/etcd-cka.db on the control plane.
+   Find the endpoint and certificate paths in the etcd static pod manifest.
+2. Check the snapshot, and write the output of the status command into
+   /opt/backup/etcd-cka.status.
